@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rolly Road</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="claude:search" content="Rolly Road is a 3D rolling-ball game for young children. The player swipes to roll a ball along roads in the sky, dodges hammers, takes jumps and steers through the gate that answers a spoken question about numbers, letters, shapes, sounds or patterns. Coins unlock new balls. No ads.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Rolly Road">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1c2440;--paper:#fffdf6;--sun:#ffd22e;--red:#ff4b33;--blue:#1468e0;--sky:#2f8fef;color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--sky);color:var(--ink);font:600 17px/1.4 "Baloo 2","Arial Rounded MT Bold",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:4px solid #fff;outline-offset:2px}
+.btn{display:inline-grid;grid-auto-flow:column;place-items:center;place-content:center;gap:10px;min-height:68px;min-width:68px;padding:8px 22px;border-radius:26px;background:var(--paper);box-shadow:0 7px 0 rgba(20,26,60,.3);font-size:26px;font-weight:800}
+.btn:active{transform:translateY(5px);box-shadow:0 2px 0 rgba(20,26,60,.3)}
+.btn:disabled{opacity:.35}
+.btn svg{width:38px;height:38px;fill:currentColor}
+.big{background:var(--red);color:#fff;min-height:104px;padding:10px 46px;border-radius:38px;font-size:44px;box-shadow:0 10px 0 #b72a17}.big:active{box-shadow:0 4px 0 #b72a17}.big svg{width:56px;height:56px}
+.coins{display:inline-flex;align-items:center;gap:8px;height:56px;padding:0 20px 0 9px;border-radius:28px;background:var(--paper);font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.coins::before,.can span::before,.far span::before{content:"";width:38px;height:38px;border-radius:50%;background:radial-gradient(circle,#ffe37a 0 48%,#ffc21a 50% 100%);border:4px solid #f0a400}
+.glow{animation:glow 1s infinite alternate}@keyframes glow{to{background:var(--sun);transform:scale(1.07)}}
+#fade{position:fixed;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}#fade.go{animation:fade .5s ease-in-out}@keyframes fade{0%,15%{opacity:1}}
+#hud,#home{position:fixed;inset:0;pointer-events:none}#hud button,#home button{pointer-events:auto}
+#hud .top{position:absolute;inset:16px 16px auto;display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center}
+#hud .btn{min-height:56px;min-width:56px;padding:0;border-radius:20px}#hud .btn svg{width:28px;height:28px}
+#track{height:18px;max-width:420px;width:100%;justify-self:center;border-radius:9px;background:rgba(255,253,246,.6);overflow:hidden}#bar{height:100%;width:0;border-radius:9px;background:var(--red)}
+#question{position:absolute;top:86px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:10px 20px 10px 12px;min-height:92px;max-width:94vw;border-radius:46px;background:var(--paper);box-shadow:0 7px 0 rgba(20,26,60,.3);animation:drop .35s}
+#question .ear{flex:none;display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:var(--blue);color:#fff}#question svg{width:42px;height:42px;fill:currentColor}
+#ask{display:flex;align-items:center;gap:6px}#ask:empty{display:none}#ask canvas{width:min(108px,14vw);height:min(108px,14vw)}
+@keyframes drop{from{transform:translate(-50%,-160px)}}
+#word{position:absolute;top:92px;left:50%;transform:translateX(-50%);display:flex;gap:10px}
+#word span{display:grid;place-items:center;width:min(78px,9.6vw);height:min(84px,11vw);border-radius:20px;background:rgba(255,253,246,.45);color:rgba(28,36,64,.35);font:700 min(54px,7vw)/1 Andika,sans-serif;padding-bottom:6px}#word .on{background:var(--sun);color:var(--ink);animation:bump .4s}
+#pop{position:absolute;left:50%;top:31%;transform:translate(-50%,-50%);font-size:min(190px,32vw);line-height:1;font-weight:800;color:#fff;-webkit-text-stroke:12px var(--ink);paint-order:stroke fill;opacity:0}
+#pop.go{animation:pop .85s}@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}22%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}70%{opacity:1;transform:translate(-50%,-50%) scale(1)}to{opacity:0;transform:translate(-50%,-90%) scale(.9)}}@keyframes bump{40%{transform:scale(1.3)}}
+#hand{position:absolute;left:50%;bottom:12%;width:104px;height:104px;margin-left:-52px;animation:hand 1.5s infinite}#hand svg{width:100%;height:100%}
+@keyframes hand{0%{transform:translateY(70px);opacity:0}25%{opacity:1}80%{transform:translateY(-130px);opacity:1}to{transform:translateY(-150px);opacity:0}}
+#home{display:grid;grid-template-rows:auto 1fr auto;padding:20px 24px 26px}
+#home .top{display:flex;justify-content:space-between;align-items:start}
+h1{margin:0;font-size:clamp(58px,10.5vw,124px);line-height:.84;font-weight:800;color:#fff;letter-spacing:-.02em;-webkit-text-stroke:14px var(--ink);paint-order:stroke fill}
+h1 span{display:block;color:var(--sun)}
+#home .menu{grid-row:3;display:flex;flex-wrap:wrap;align-items:center;gap:18px 22px}
+.pick{display:flex;align-items:center;gap:12px;padding:8px;border-radius:32px;background:rgba(255,253,246,.92)}.pick .btn{box-shadow:none;background:var(--sun);min-height:60px;min-width:60px;padding:0}.pick p{margin:0;min-width:128px;text-align:center;font-size:27px;line-height:1.05;font-weight:800}.pick small{display:block;font-size:17px;font-weight:600}
+#toParents{position:relative;overflow:hidden;font-size:17px;min-height:52px;padding:6px 18px;border-radius:18px}#toParents::before{content:"";position:absolute;inset:0;background:var(--sun);transform:scaleX(0);transform-origin:left}#toParents.holding::before{transform:none;transition:transform 2s linear}#toParents span{position:relative}
+.sheet{position:fixed;inset:0;display:grid;place-items:center;padding:18px;background:color-mix(in srgb,var(--sky) 45%,rgba(20,26,60,.6))}
+.card{width:min(620px,100%);max-height:100%;padding:30px;border-radius:44px;background:var(--paper);text-align:center;display:grid;gap:18px;justify-items:center}
+h2{margin:0;font-size:46px;line-height:1;font-weight:800}
+.row{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:center}
+.card .btn{box-shadow:0 7px 0 rgba(20,26,60,.18);background:#e9eefb}.card .big{background:var(--red);box-shadow:0 10px 0 #b72a17}.card .glow{background:var(--sun)}
+#endPins{display:flex;gap:7px}#endPins i{width:20px;height:46px;border-radius:11px 11px 7px 7px;background:#dfe3ef}#endPins .on{background:linear-gradient(var(--sun) 0 22%,var(--red) 22% 34%,var(--sun) 34%)}
+#goal{display:flex;align-items:center;gap:14px;width:min(400px,100%);font-size:22px;font-weight:800}#goal img{width:76px;height:76px}#goal div{flex:1;height:24px;border-radius:12px;background:#dfe3ef;overflow:hidden}#goalBar{display:block;height:100%;background:var(--sun)}
+#shop{place-items:stretch;padding:18px 0 0}.shopin{display:grid;grid-template-rows:auto 1fr;gap:16px;min-height:0;width:min(1060px,100%);margin:auto;height:100%}
+.shoptop{display:flex;justify-content:space-between;align-items:center;padding:0 22px}
+.scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#balls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;padding:6px 22px 40px;align-content:start}
+#balls button{display:grid;justify-items:center;gap:4px;padding:14px 8px 10px;border-radius:32px;background:rgba(255,253,246,.94);min-height:178px}
+#balls img{width:112px;height:112px;pointer-events:none}#balls .far img{opacity:.5}
+#balls span{display:inline-flex;align-items:center;gap:7px;font-size:27px;line-height:38px;font-weight:800}#balls span::before{width:28px;height:28px;border-width:3px}
+#balls .worn{background:var(--sun)}#balls .can{box-shadow:0 0 0 7px var(--sun)}.shake{animation:shake .4s}@keyframes shake{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+#parents .card{width:min(780px,100%);text-align:left;justify-items:stretch;gap:20px;border-radius:32px;-webkit-user-select:text;user-select:text}
+#parents h2{font-size:34px}#parents h3{margin:0 0 6px;font-size:21px}#parents p{margin:0}
+.skill{display:grid;grid-template-columns:30px 1fr 84px 112px;gap:12px;align-items:center;min-height:52px;border-top:2px solid #e6e8f1}.skill small{display:block;font-size:14px;font-weight:600;color:#5b6483;line-height:1.2}.skill b{line-height:1.2}
+.dots{display:flex;gap:5px}.dots i{width:15px;height:15px;border-radius:50%;background:#dfe3ef}.dots .on{background:var(--blue)}.pct{text-align:right;font-size:15px;color:#5b6483}
+input[type=checkbox],input[type=radio]{width:26px;height:26px;margin:0;accent-color:var(--blue)}.opt{display:flex;align-items:center;gap:12px;min-height:46px}
+#kid{width:100%;max-width:320px;height:50px;padding:0 16px;border:2px solid #c6cce0;border-radius:14px;background:#fff;color:var(--ink);font:600 19px "Baloo 2",sans-serif;-webkit-user-select:text;user-select:text}
+#parents .btn{min-height:52px;font-size:19px;border-radius:18px;padding:6px 20px}#reset{color:#b3261e}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--sky);color:#fff;font-size:34px;font-weight:800}
+@media(max-width:700px){#home .menu{justify-content:center}.big{font-size:36px;min-height:86px}.skill{grid-template-columns:28px 1fr 62px}.pct{grid-column:2/4;text-align:left;margin-top:-10px}h2{font-size:36px}}
+@media(max-height:620px){h1{font-size:58px;-webkit-text-stroke-width:10px}#home{padding:12px 16px 16px}#home .menu{gap:10px 12px}.btn{min-height:54px;font-size:20px}.pick{padding:5px}.pick .btn{min-height:46px;min-width:46px}.pick p{font-size:21px;min-width:104px}.card{padding:18px;gap:10px}#question{top:78px;min-height:76px}#ask canvas{width:74px;height:74px}.big{min-height:78px;font-size:34px}}
+@media(prefers-reduced-motion:reduce){.glow,#hand{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Rolly Road game"></canvas>
+<canvas id="fade" aria-hidden="true"></canvas>
+<div id="hud" hidden>
+  <div class="top"><button class="btn" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button><div id="track"><div id="bar"></div></div><div class="coins" data-coins>0</div></div>
+  <button id="question" hidden aria-label="Hear the question again"><span class="ear"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.500 4.500 0 0 0 14 8v8a4.500 4.500 0 0 0 2.500-4M14 3.200v2.100a7 7 0 0 1 0 13.400v2.100a9 9 0 0 0 0-17.600"/></svg></span><span id="ask"></span></button>
+  <div id="word" hidden></div><div id="pop" aria-hidden="true"></div>
+  <div id="hand" hidden><svg viewBox="0 0 64 64"><path d="M26 6a5 5 0 0 1 5 5v18l15 4c5 1.500 7 4 6 9l-3 14c-1 4-3 5-7 5H29c-4 0-6-1-8-4L10 40c-2-4 2-8 6-5l5 5V11a5 5 0 0 1 5-5z" fill="#fffdf6" stroke="#1c2440" stroke-width="4" stroke-linejoin="round"/></svg></div>
+</div>
+<div id="home" hidden>
+  <div class="top"><h1>Rolly<span>Road</span></h1><div class="coins" data-coins>0</div></div>
+  <div class="menu"><button class="btn big" id="play"><svg viewBox="0 0 24 24"><path d="M6 3.500v17l15-8.500z"/></svg>Play</button>
+    <div class="pick"><button class="btn" id="prev" aria-label="Earlier level"><svg viewBox="0 0 24 24"><path d="M16 4 7 12l9 8z"/></svg></button><p><span id="levelName"></span><small id="worldName"></small></p><button class="btn" id="next" aria-label="Later level"><svg viewBox="0 0 24 24"><path d="m8 4 9 8-9 8z"/></svg></button></div>
+    <button class="btn" id="toShop"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m0 3a7 7 0 0 1 6.300 4H5.700A7 7 0 0 1 12 5m0 14a7 7 0 0 1-6.300-4h12.600A7 7 0 0 1 12 19"/></svg>Balls</button>
+    <button class="btn" id="toParents"><span>Parents: hold</span></button></div>
+</div>
+<div id="end" class="sheet" hidden><div class="card"><h2 id="endLevel"></h2><div id="endPins"></div><div class="coins" id="endGot"></div>
+  <div id="goal"><img id="goalBall" alt="Next ball"><div><span id="goalBar"></span></div><span id="goalText"></span></div>
+  <div class="row"><button class="btn" id="endHome" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v9h5v-6h4v6h5v-9h3z"/></svg></button><button class="btn big" id="endNext">Next<svg viewBox="0 0 24 24"><path d="M6 3.500v17l15-8.500z"/></svg></button><button class="btn" id="endShop">Balls</button></div></div></div>
+<div id="pause" class="sheet" hidden><div class="card"><h2>Paused</h2><div class="row"><button class="btn" id="quit" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v9h5v-6h4v6h5v-9h3z"/></svg></button><button class="btn big" id="resume"><svg viewBox="0 0 24 24"><path d="M6 3.500v17l15-8.500z"/></svg>Play</button></div></div></div>
+<div id="shop" class="sheet" hidden><div class="shopin"><div class="shoptop"><button class="btn" id="shopBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M16 4 7 12l9 8z"/></svg></button><h2 style="color:#fff">Balls</h2><div class="coins" data-coins>0</div></div><div id="balls" class="scroll"></div></div></div>
+<div id="parents" class="sheet" hidden><div class="card scroll">
+  <div class="row" style="justify-content:space-between"><h2>For parents</h2><button class="btn" id="parentsBack">Done</button></div>
+  <div><h3>Learning</h3><p id="sum"></p><p id="hard"></p></div>
+  <div><div id="skills"></div><p style="font-size:15px;margin-top:8px">Each topic gets harder after five right answers in the last six, and easier after three misses in the last four. The percentage counts first tries only.</p></div>
+  <div><h3>First name</h3><p style="margin-bottom:8px">Some levels then collect the letters of the name in order.</p><input id="kid" maxlength="9" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="First name"></div>
+  <div><h3>Voice</h3><label class="opt"><input type="radio" name="voice" id="voice-buddy" value="buddy">Fun uncle</label><label class="opt"><input type="radio" name="voice" id="voice-teacher" value="teacher">Warm teacher</label><label class="opt"><input type="radio" name="voice" id="voice-bigsis" value="bigsis">Big sister</label></div>
+  <div><h3>Safety rails</h3><label class="opt"><input type="radio" name="rails" id="rails-lots" value="lots">Almost everywhere</label><label class="opt"><input type="radio" name="rails" id="rails-some" value="some">Fewer as levels go up</label><label class="opt"><input type="radio" name="rails" id="rails-few" value="few">Hardly any</label></div>
+  <div><h3>Playing</h3><label class="opt"><input type="checkbox" id="auto">Ball rolls forward by itself</label><label class="opt"><input type="checkbox" id="music">Music</label></div>
+  <button class="btn" id="reset" style="justify-self:start">Erase all progress</button></div></div>
+<div id="loading">Rolling in…</div>
+<script type="module" src="./main.js"></script>
+<script>if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})</script>
+</body>
+</html>
