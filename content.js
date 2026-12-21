@@ -30,6 +30,15 @@ export const SKIN_NAMES = { classic:'Racer', beach:'Beach ball', soccer:'Soccer 
 const an = w => /^[aeiou]/.test(w) ? 'an' : 'a';
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
+// The short written question shown on screen: [small words, key word]. For letters it shows the word and never
+// the letter by itself, in the opposite case to the gates, so he still has to know the letter.
+export function written(q) {
+  const [, kind, x] = /^(findn|after|dots|many_|add|findL|shape_|snd_|rhy_)(.+)$/.exec(q.say[0]) || [, q.say[0]], name = w => w === 'yoyo' ? 'yo-yo' : w;
+  if (kind === 'findL') { const w = name(LETTERS[x]), low = /[a-z]/.test(q.options[0].face.t); return [x === 'X' ? 'Find the last letter of' : 'Find the first letter of', low ? w.toUpperCase() : w]; }
+  return { findn: () => ['Find the number', NUM[x]], after: () => ['What comes after', NUM[x]], dots: () => ['Which one has', NUM[x]], many_: () => ['How many', COUNTABLES[x]], add: () => ['How many', 'altogether'],
+    shape_: () => ['Find the', x], snd_: () => ['What starts like', name(x)], rhy_: () => ['What rhymes with', name(x)], more: () => ['Which one has', 'more'], fewer: () => ['Which one has', 'fewer'], pattern: () => ['What comes', 'next'] }[kind]();
+}
+
 export function voiceLines() {
   const v = {};
   for (let i = 0; i <= 20; i++) { v['n' + i] = cap(NUM[i]) + '!'; if (i) { v['findn' + i] = `Find the number ${NUM[i]}.`; v['isn' + i] = `That's ${NUM[i]}.`; } }

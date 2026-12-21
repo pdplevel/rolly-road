@@ -3,7 +3,7 @@ import * as audio from './audio.js';
 import { save, persist, connect, reset } from './store.js';
 import { SKILLS, makeLearner, drawFace } from './learn.js';
 import { SKINS, paintSkin } from './skins.js';
-import { PRAISE } from './content.js';
+import { PRAISE, written } from './content.js';
 import { buildLevel, skyDome, dispose, tex, worldOf, WORLDS, BALL_R, PER_WORLD, GATE_COLORS } from './level.js';
 
 const $ = id => document.getElementById(id), rand = n => Math.floor(Math.random() * n), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -76,7 +76,7 @@ function askNow(repeat) {
       for (let i = 0; i < f.n; i++) { x.save(); x.translate((i % 5) * k - 25, Math.floor(i / 5) * k - 25); drawFace(x, 160, { kind: 'emoji', e: f.e }); x.restore(); }
     } else drawFace(x, S, f);
     box.append(c);
-  } }
+  } const [lead, word] = written(q), w = document.createElement('b'); w.textContent = word; $('read').replaceChildren(lead + ' ', w); }
   g.idle = 0; return say(...q.say);
 }
 const doneAsking = () => { g.q = null; $('question').hidden = true; };
@@ -305,4 +305,4 @@ document.addEventListener('visibilitychange', () => { audio.suspend(document.hid
   connect(() => { audio.load(save.opts.voice); if (g.mode === 'home') { g.level = save.level; wear(save.skin); audio.setMusic(save.opts.music); L.used = true; if (!$('home').hidden) home(); } });
 })();
 // Used by the automated playtest in tools/playtest.js.
-window.rolly = { b, g, save, step, draw, play, home, swipe, shop, parents, loadLevel, learner, get L() { return L; } };
+window.rolly = { b, g, save, step, draw, ask: askNow, play, home, swipe, shop, parents, loadLevel, learner, get L() { return L; } };
