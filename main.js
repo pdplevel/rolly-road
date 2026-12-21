@@ -137,6 +137,7 @@ function step(dt) {
   if (b.ground) for (let i = g.check + 1; i < T.checks.length && T.checks[i] <= b.s; i++) g.check = i;
   if (b.y < o.y - 7) return fell();
 
+  if (g.q && b.s > g.q.s + 3) { g.q.done = true; doneAsking(); } // Past the gate: the question must not stay on screen.
   collect(); trails(); ask();
   if (g.mode === 'play' && b.s > L.finish) { g.mode = 'finale'; fx.win(); burst(T.pos(L.finish, 0, b.y + 2), 90, 9); g.pinWait = 0; g.pinAt = g.t; $('hand').hidden = true; }
   if (g.mode === 'finale') { pinHits(); if (b.s > L.end - 1.2) { b.s = L.end - 1.2; if (b.vs > 1) fx.thud(1); b.vs *= -.3; } if (b.s > L.deck) { g.pinWait += dt; b.vs *= Math.exp(-.7 * dt); } const last = Math.max(...L.pins.map(p => p.live ? 0 : p.s)); if (g.pinWait > 3 || (g.pinWait > .6 && g.t - g.pinAt > .5 && (b.s > last + 1 || b.vs < .5))) tally(); }
