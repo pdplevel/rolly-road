@@ -136,8 +136,8 @@ function step(dt) {
   if (b.y < o.y - 7) return fell();
 
   collect(); trails(); ask();
-  if (g.mode === 'play' && b.s > L.finish) { g.mode = 'finale'; fx.win(); burst(T.pos(L.finish, 0, b.y + 2), 90, 9); g.pinWait = 0; $('hand').hidden = true; }
-  if (g.mode === 'finale') { pinHits(); if (b.s > L.end - 1.2) { b.s = L.end - 1.2; if (b.vs > 1) fx.thud(1); b.vs *= -.3; } if (b.s > L.deck) { g.pinWait += dt; b.vs *= Math.exp(-.7 * dt); } if (g.pinWait > 3) tally(); }
+  if (g.mode === 'play' && b.s > L.finish) { g.mode = 'finale'; fx.win(); burst(T.pos(L.finish, 0, b.y + 2), 90, 9); g.pinWait = 0; g.pinAt = g.t; $('hand').hidden = true; }
+  if (g.mode === 'finale') { pinHits(); if (b.s > L.end - 1.2) { b.s = L.end - 1.2; if (b.vs > 1) fx.thud(1); b.vs *= -.3; } if (b.s > L.deck) { g.pinWait += dt; b.vs *= Math.exp(-.7 * dt); } const last = Math.max(...L.pins.map(p => p.live ? 0 : p.s)); if (g.pinWait > 3 || (g.pinWait > .6 && g.t - g.pinAt > .5 && (b.s > last + 1 || b.vs < .5))) tally(); }
   // Carry him past a spot when he keeps trying and gets nowhere.
   if (b.s > g.far + 1 || g.q) { g.far = Math.max(g.far, b.s); g.tries = 0; } else if (g.idle < 1.5) g.tries += dt; if (g.tries > 12 && g.mode === 'play') return lift();
   if (g.idle > 7 && g.mode === 'play') { if (g.q) askNow(true); else if (b.vs < 1.5) { $('hand').hidden = false; say('swipe'); } g.idle = 0; }
@@ -199,7 +199,7 @@ function loose(dt) {
     T.pos(p.s, p.u, p.y, p.o.position); if (p.pin) p.o.quaternion.setFromEuler(E.set(p.lean * Math.min(1, p.age * 5) * Math.PI / 2, p.turn + p.age * p.spin[0] * .2, 0, 'YXZ')); else { p.o.rotation.x += p.spin[0] * dt; p.o.rotation.z += p.spin[1] * dt; if (p.age > 1.6) { p.o.scale.setScalar(Math.max(.001, 1 - (p.age - 1.6) * 2)); if (p.age > 2.1) { p.gone = true; p.o.visible = false; } } }
   }
 }
-const knock = (p, vs, vu) => { p.live = true; p.vs = vs; p.vu = vu; p.vy = 2 + Math.random() * 2.5; p.lean = -1; p.turn = -L.T.at(p.s, A).h - Math.atan2(vu, Math.max(1, vs)); p.spin = [Math.random() * 4 - 2, 0]; fx.pin(); };
+const knock = (p, vs, vu) => { p.live = true; p.vs = vs; p.vu = vu; p.vy = 2 + Math.random() * 2.5; p.lean = -1; p.turn = -L.T.at(p.s, A).h - Math.atan2(vu, Math.max(1, vs)); p.spin = [Math.random() * 4 - 2, 0]; g.pinAt = g.t; fx.pin(); };
 function pinHits() {
   for (const p of L.pins) {
     if (!p.live) { const x = p.u - b.u, y = p.s - b.s, q = Math.hypot(x, y); if (q < BALL_R + .3) { const v = Math.hypot(b.vs, b.vu); knock(p, Math.max(3, (y / q) * v * 1.05), (x / q) * v * .8 + b.vu * .3); b.vs *= .93; g.shake = .2; } }
@@ -210,13 +210,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 async function tally() {
   g.mode = 'tally'; const lv = L, down = lv.pins.filter(p => p.live); audio.roll(0, false); $('word').hidden = true;
   const ok = () => L === lv && g.mode === 'tally', hold = async ms => { do await wait(Math.min(ms, 100) || 0); while ((ms -= 100) > 0 || g.paused); };
-  if (down.length) { say('countpins'); await hold(1500); }
-  for (let i = 0; i < down.length; i++) { if (!ok()) return; const p = down[i]; p.gone = true; p.o.visible = false; burst(p.o.position, 8, 4); pop(i + 1); earn(1, i); say('n' + (i + 1)); await hold(720); }
-  if (!ok()) return; say(down.length === 10 ? 'strike' : 'pins' + down.length); if (down.length === 10) { fx.win(); burst(ballMesh.position, 120, 10); } await hold(1700); if (!ok()) return;
+  // A quick count: the number runs up while the pins pop, and the voice says only the total.
+  const n = down.length, num = $('pop'); num.classList.remove('go'); num.classList.add('hold');
+  for (let i = 0; i < n; i++) { const p = down[i]; p.gone = true; p.o.visible = false; burst(p.o.position, 8, 4); num.textContent = i + 1; earn(1, i); await hold(100); if (!ok()) return num.classList.remove('hold'); }
+  num.classList.remove('hold'); if (n) pop(n); say(n === 10 ? 'strike' : 'pins' + n, 'done' + rand(3)); if (n === 10) burst(ballMesh.position, 120, 10); await hold(800); if (!ok()) return;
   save.totals.levels++; if (L.n >= save.level) save.level = L.n + 1; persist(); g.mode = 'end';
   $('endGot').textContent = '+' + g.got; $('endLevel').textContent = `Level ${L.n} done!`; $('endPins').replaceChildren(...L.pins.map((_, i) => { const e = document.createElement('i'); if (i < down.length) e.className = 'on'; return e; }));
   const c = cheapest(), can = canBuy(); $('endShop').classList.toggle('glow', !!can); $('goal').hidden = !c; if (c) { $('goalBall').src = thumbs[c.id]; $('goalBar').style.width = clamp(save.coins / c.price * 100, 0, 100) + '%'; $('goalText').textContent = `${Math.min(save.coins, c.price)} / ${c.price}`; }
-  fx.win(); say('done' + rand(3)); show('end');
+  fx.win(); show('end');
 }
 
 // ---------- Drawing ----------
