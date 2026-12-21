@@ -112,6 +112,8 @@ function step(dt) {
     if (g.held && b.vs < 6 && b.vs > -.5) b.vs += 9 * dt; if (save.opts.auto && b.vs < 5) b.vs += 8 * dt;
     b.vs -= 13 * o.slope * dt; b.vs *= Math.exp(-.2 * dt); b.vu *= Math.exp(-2.3 * dt); b.vu -= o.curv * b.vs * b.vs * .3 * dt;
   } else b.vu *= Math.exp(-.8 * dt);
+  // A wrong gate gives a short bounce that stops by itself.
+  if (b.recoil) { if (b.vs < 0) b.vs = Math.min(0, b.vs + 4.5 * dt); if (b.vs >= 0) b.recoil = false; }
   let top = 15 + Math.min(3, L.n * .15);
   const q = g.q; if (q && b.s < q.s) top = clamp(6 + (q.s - b.s - 8) * .18, 6, 10); if (b.vs > top) b.vs -= (b.vs - top) * Math.min(1, 4 * dt);
   if (g.mode === 'finale' && b.s < L.deck && b.vs < 12) b.vs += 20 * dt;
@@ -162,7 +164,7 @@ function gates(prev) {
       gt.open = .01; q.done = true; for (const z of q.gates) if (!z.open) z.open = .01; learner.record(q, q.first); persist(); fx.yes(); burst(L.T.pos(q.s, gt.u, b.y + 1.5), 60); b.vs = Math.max(b.vs, 13);
       g.streak = q.first ? g.streak + 1 : 0; earn(q.first ? 5 : 3, 5); pop(q.first ? '+5' : '+3'); say('praise' + rand(PRAISE.length), ...gt.praise); doneAsking();
     } else {
-      b.s = line - .02; b.vs = -Math.max(7, Math.abs(b.vs) * .7); touch('gate', 'boing'); gt.wob = 1; g.idle = 0; q.bounces = (q.bounces || 0) + 1;
+      b.s = line - .02; b.vs = -5; b.recoil = true; touch('gate', 'boing'); gt.wob = 1; g.idle = 0; q.bounces = (q.bounces || 0) + 1;
       if (!gt.tried) { gt.tried = true; q.first = false; gt.face.material.opacity = .28; gt.door.material.color.set('#7a8398'); gt.door.material.opacity = .75; q.told = g.t + 2; say(...gt.say, ...q.say); } else if (g.t - (q.told || 0) > 3) { q.told = g.t; say('again'); }
     }
   }
