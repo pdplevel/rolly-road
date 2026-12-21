@@ -152,9 +152,7 @@ export function buildLevel(n, { learner, rails, name, plain }) {
       });
       ents.push({ s: s + word.length * gap / 2, spell: { word, own, tiles, start: s - 11 }, wide: 99, update(t) { for (const k of tiles) if (!k.got) { const p = T.at(k.s); k.o.position.y = p.y + 1.35 + Math.sin(t * 3 + k.i) * .14; } }, hit() {} });
     } else {
-      const k = Math.min(10, 4 + Math.ceil(n / 3) + int(0, 1)), s = T.length + 13; straight(16 + k * 3.4, { check: true, turn: n > 3 ? turn(.4) : 0 }); const ph = rng() * 3, set = [];
-      for (let i = 0; i < k; i++) { const c = { s: s + i * 3.4, u: Math.sin(i * .9 + ph) * 1.5, lift: .15, big: true }; coins.push(c); set.push(c); }
-      ents.push({ s, count: { set, start: s - 11, end: s + (k - 1) * 3.4 + 2 }, wide: 99, update() {}, hit() {} });
+      const k = Math.min(10, 4 + Math.ceil(n / 3) + int(0, 1)), s = T.length + 6, ph = rng() * 3; straight(12 + k * 2.4, { check: true, turn: n > 3 ? turn(.4) : 0 }); addCoins(s, s + (k - 1) * 2.4, k, t => Math.sin(t * k * .7 + ph) * 1.5);
     }
   };
 

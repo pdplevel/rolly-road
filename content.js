@@ -43,7 +43,7 @@ export function voiceLines() {
   const v = {};
   for (let i = 0; i <= 20; i++) { v['n' + i] = cap(NUM[i]) + '!'; if (i) { v['findn' + i] = `Find the number ${NUM[i]}.`; v['isn' + i] = `That's ${NUM[i]}.`; } }
   for (let i = 1; i <= 15; i++) v['after' + i] = `What number comes after ${NUM[i]}?`;
-  for (let i = 1; i <= 10; i++) { v['dots' + i] = `Which one has ${NUM[i]}?`; v['coins' + i] = `${cap(NUM[i])} coin${i > 1 ? 's' : ''}!`; }
+  for (let i = 1; i <= 10; i++) { v['dots' + i] = `Which one has ${NUM[i]}?`; }
   for (let i = 0; i <= 10; i++) v['pins' + i] = i ? `You knocked down ${NUM[i]} pin${i > 1 ? 's' : ''}!` : 'Oh! No pins this time!';
   for (const [w, p] of Object.entries(COUNTABLES)) v['many_' + w] = `How many ${p}?`;
   for (let a = 1; a <= 7; a++) for (let b = 1; b <= 3; b++) v[`add${a}_${b}`] = `${cap(NUM[a])}, and ${NUM[b]} more. How many altogether?`;
@@ -63,8 +63,8 @@ export function voiceLines() {
   return Object.assign(v, {
     more: 'Which one has more?', fewer: 'Which one has fewer?', pattern: 'Look at the pattern. What comes next?',
     again: 'Try another one.', keep: 'Keep looking!', welcome: 'Hi! Ready to roll?', go: 'Ready, set, roll!', swipe: 'Swipe up to roll!',
-    count: 'Let\'s count the coins!', spellname: 'Let\'s spell your name!', speltname: 'That\'s your name!',
-    countpins: 'Let\'s count the pins!', strike: 'Strike! All ten!', done0: 'You did it!', done1: 'You made it to the end!', done2: 'What a roll!',
+    spellname: 'Let\'s spell your name!', speltname: 'That\'s your name!',
+    strike: 'Strike! All ten!', done0: 'You did it!', done1: 'You made it to the end!', done2: 'What a roll!',
     oops0: 'Whoops! Up you go!', oops1: 'Oopsie! Try again!', oops2: 'Splash! Back you come!', rails: 'Here are some helper rails.', lift: 'Up, up, and over!',
     newball: 'You got a new ball!', save: 'Not enough coins yet. Keep rolling!', shop: 'Pick a ball!', world: 'A new world!'
   });

@@ -171,15 +171,11 @@ function gates(prev) {
 }
 const coinHide = c => { c.got = true; };
 function collect() {
-  for (const c of L.coins) { if (c.got || Math.abs(c.s - b.s) > 1.1) continue; if (Math.abs(c.u - b.u) < (c.big ? 1.7 : 1.15) && Math.abs(c.pos.y - b.y) < 1.7) { coinHide(c); g.run = (g.run || 0) + 1; if (c.big) countCoin(c); else earn(1, g.coinN = g.t - (g.coinT || 0) < 1 ? (g.coinN || 0) + 1 : 0); g.coinT = g.t; } }
+  for (const c of L.coins) { if (c.got || Math.abs(c.s - b.s) > 1.1) continue; if (Math.abs(c.u - b.u) < 1.15 && Math.abs(c.pos.y - b.y) < 1.7) { coinHide(c); earn(1, g.coinN = g.t - (g.coinT || 0) < 1 ? (g.coinN || 0) + 1 : 0); g.coinT = g.t; } }
 }
-function countCoin(c) { const e = L.ents.find(e => e.count?.set.includes(c)).count; e.n = (e.n || 0) + 1; earn(1, e.n); pop(e.n); if (!e.intro) say('n' + e.n); }
 function trails() {
-  for (const { count: c, spell: p } of L.ents) {
-    if (c) {
-      if (!c.began && b.s > c.start) { c.began = true; c.intro = true; say('count').then(() => c.intro = false); }
-      if (c.began && !c.done && b.s > c.end) { c.done = true; if (c.n) { say('coins' + c.n); if (c.n === c.set.length) { fx.yes(); burst(ballMesh.position, 40); } } }
-    } else if (p) {
+  for (const { spell: p } of L.ents) {
+    if (p) {
       if (!p.began && b.s > p.start) { p.began = true; say(p.own ? 'spellname' : 'spell_' + p.word); $('word').textContent = ''; for (const ch of p.word) { const e = document.createElement('span'); e.textContent = ch; $('word').append(e); } $('word').hidden = false; }
       for (const k of p.tiles) {
         if (k.got) continue; const near = k.s - b.s; if (near < 9 && near > -1) { k.u += (b.u - k.u) * .03; const y = k.o.position.y; L.T.place(k.o, k.s, k.u); k.o.position.y = y; }
@@ -237,7 +233,7 @@ function draw(dt) {
   if (g.mode === 'home' || g.cut) { cam.position.copy(eye); g.cut = false; } else cam.position.lerp(eye, 1 - Math.exp(-14 * dt)); cam.lookAt(look);
   sun.target.position.copy(ballMesh.position); sun.position.set(ballMesh.position.x + 8, ballMesh.position.y + 24, ballMesh.position.z + 19); sky.position.copy(cam.position);
   for (const c of L.scenery.children) { if (c.userData.follow) c.position.copy(cam.position); if (c.userData.far) { c.position.set(cam.position.x + 40, cam.position.y + 12, cam.position.z - 380); } }
-  L.coins.forEach((c, i) => { if (c.got && c.gone) return; if (c.got) c.gone = true; if (Math.abs(c.s - b.s) > 95 && c.set) return; c.set = true; L.coinMesh.setMatrixAt(i, c.got ? NIL : M.compose(c.pos, Q.setFromEuler(E.set(0, g.t * 2.4 + i * .3, 0)), V.setScalar(c.big ? 1.5 : 1))); }); L.coinMesh.instanceMatrix.needsUpdate = true;
+  L.coins.forEach((c, i) => { if (c.got && c.gone) return; if (c.got) c.gone = true; if (Math.abs(c.s - b.s) > 95 && c.set) return; c.set = true; L.coinMesh.setMatrixAt(i, c.got ? NIL : M.compose(c.pos, Q.setFromEuler(E.set(0, g.t * 2.4 + i * .3, 0)), ONE)); }); L.coinMesh.instanceMatrix.needsUpdate = true;
   let any = false; bits.forEach((p, i) => { if (p.life <= 0) return; any = true; p.life -= dt; p.v.y -= 11 * dt; p.v.multiplyScalar(Math.exp(-1.2 * dt)); p.p.addScaledVector(p.v, dt); confetti.setMatrixAt(i, p.life <= 0 ? NIL : M.compose(p.p, Q.setFromEuler(E.set(p.r + p.life * 9, p.r * 2 + p.life * 7, 0)), ONE)); }); if (any) confetti.instanceMatrix.needsUpdate = true;
   $('bar').style.width = clamp(b.s / L.finish * 100, 0, 100) + '%'; if (!g.paused) audio.roll(g.mode === 'play' || g.mode === 'finale' ? b.vs : 0, b.ground);
   renderer.render(scene, cam);
