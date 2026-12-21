@@ -70,6 +70,6 @@ export function voiceLines() {
     strike: 'Strike! All ten!', done0: 'You did it!', done1: 'You made it to the end!', done2: 'What a roll!',
     letters: 'Roll into the right letters!', need: 'Look for the letter', almost: 'So close! We\'ll try that word again.', crush0: 'Crush those cars!', crush1: 'Crunch time!', crush2: 'Monster truck smash!',
     oops0: 'Whoops! Up you go!', oops1: 'Oopsie! Try again!', oops2: 'Splash! Back you come!', rails: 'Here are some helper rails.', lift: 'Up, up, and over!',
-    newride: 'You got a new ride!', save: 'Not enough coins yet. Keep rolling!', shop: 'Pick your ride!', world: 'A new world!'
+    newride: 'You got a new ride!', buy: 'Do you want this one? Tap the green button!', save: 'Not enough coins yet. Keep rolling!', shop: 'Pick your ride!', world: 'A new world!'
   });
 }

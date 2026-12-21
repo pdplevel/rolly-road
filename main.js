@@ -4,7 +4,7 @@ import { save, persist, connect, reset } from './store.js';
 import { SKILLS, makeLearner, drawFace } from './learn.js';
 import { SKINS, paintSkin } from './skins.js';
 import { makeTruck, isTruck } from './trucks.js';
-import { PRAISE, PIC, written } from './content.js';
+import { PRAISE, PIC, SKIN_NAMES, written } from './content.js';
 import { buildLevel, skyDome, dispose, tex, worldOf, WORLDS, BALL_R, PER_WORLD, GATE_COLORS } from './level.js';
 
 const $ = id => document.getElementById(id), rand = n => Math.floor(Math.random() * n), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -53,14 +53,14 @@ function loadLevel(n) {
 const tint = () => document.documentElement.style.setProperty('--sky', L.W.sky[0]);
 
 // ---------- Screens ----------
-const show = id => { for (const s of ['home', 'shop', 'end', 'pause', 'parents']) $(s).hidden = s !== id; hud.hidden = !!id && id !== 'pause'; };
+const show = id => { for (const s of ['home', 'shop', 'buy', 'end', 'pause', 'parents']) $(s).hidden = s !== id; hud.hidden = !!id && id !== 'pause'; };
 const coinText = () => { for (const e of document.querySelectorAll('[data-coins]')) e.textContent = save.coins; };
 const cheapest = () => SKINS.filter(s => !save.owned.includes(s.id)).sort((x, y) => !!y.truck - !!x.truck || x.price - y.price)[0]; // Trucks first.
 const canBuy = () => { const c = cheapest(); return c && c.price <= save.coins; };
 function home() {
   g.mode = 'home'; g.paused = false; if (!L || L.used || L.n !== g.level) change(g.level); audio.roll(0, false);
   $('levelName').textContent = `Level ${g.level}`; $('worldName').textContent = L.W.name; $('prev').disabled = g.level <= 1; $('next').disabled = g.level >= save.level;
-  $('toShop').classList.toggle('glow', !!canBuy()); coinText(); show('home');
+  rides(); $('toShop').classList.toggle('glow', !!canBuy()); coinText(); show('home');
 }
 function play(n = g.level) {
   if (L.used || L.n !== n) change(n); L.used = true; g.mode = 'play'; g.paused = false; show(null); coinText();
@@ -227,7 +227,7 @@ async function tally() {
   num.classList.remove('hold'); if (n) pop(n); say(n === 10 ? 'strike' : 'pins' + n, 'done' + rand(3)); if (n === 10) burst(ballMesh.position, 120, 10); await hold(800); if (!ok()) return;
   save.totals.levels++; if (L.n >= save.level) save.level = L.n + 1; persist(); g.mode = 'end';
   $('endGot').textContent = '+' + g.got; $('endLevel').textContent = `Level ${L.n} done!`; $('endPins').replaceChildren(...L.pins.map((_, i) => { const e = document.createElement('i'); if (i < down.length) e.className = 'on'; return e; }));
-  const c = cheapest(), can = canBuy(); $('endShop').classList.toggle('glow', !!can); $('goal').hidden = !c; if (c) { $('goalBall').src = thumbs[c.id]; $('goalBar').style.width = clamp(save.coins / c.price * 100, 0, 100) + '%'; $('goalText').textContent = `${Math.min(save.coins, c.price)} / ${c.price}`; }
+  const c = cheapest(), can = canBuy(); rides(); $('endShop').classList.toggle('glow', !!can); $('goal').hidden = !c; if (c) { $('goalBall').src = thumbs[c.id]; $('goalBar').style.width = clamp(save.coins / c.price * 100, 0, 100) + '%'; $('goalText').textContent = `${Math.min(save.coins, c.price)} / ${c.price}`; }
   fx.win(); show('end');
 }
 
@@ -274,20 +274,36 @@ const thumbs = {};
 function makeThumbs() {
   const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(220, 220); const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(30, 1, .1, 20), m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.MeshPhongMaterial({ shininess: 70, specular: '#777' })), l = new THREE.DirectionalLight('#fff', 2.4);
   c.position.z = 4.1; l.position.set(-2, 4, 5); s.add(m, l, new THREE.HemisphereLight('#fff', '#a9b4d0', 1.8));
-  for (const k of SKINS) { if (k.truck) { const t = makeTruck(k.id); t.scale.setScalar(.92); t.position.y = -.3; t.rotation.set(-.22, 2.5, 0); s.add(t); m.visible = false; r.render(s, c); thumbs[k.id] = r.domElement.toDataURL(); dispose(t); m.visible = true; continue; } m.material.map = tex(paintSkin(k.id)); m.material.needsUpdate = true; m.rotation.set(k.id === 'bug' ? .75 : .3, k.id === 'smile' || k.id === 'eight' ? 0 : -.5, 0); r.render(s, c); thumbs[k.id] = r.domElement.toDataURL(); m.material.map.dispose(); }
+  for (const k of SKINS) { if (k.truck) { const t = makeTruck(k.id); t.scale.setScalar(.76); t.position.y = -.24; t.rotation.set(-.22, 2.5, 0); s.add(t); m.visible = false; r.render(s, c); thumbs[k.id] = r.domElement.toDataURL(); dispose(t); m.visible = true; continue; } m.material.map = tex(paintSkin(k.id)); m.material.needsUpdate = true; m.rotation.set(k.id === 'bug' ? .75 : .3, k.id === 'smile' || k.id === 'eight' ? 0 : -.5, 0); r.render(s, c); thumbs[k.id] = r.domElement.toDataURL(); m.material.map.dispose(); }
   m.geometry.dispose(); m.material.dispose(); r.dispose(); r.forceContextLoss();
+}
+// The button that opens the garage: what he rides now, with two others behind it and a swap sign.
+function rides() {
+  const other = f => SKINS.find(k => k.id !== save.skin && f(k)).id, side = [other(k => k.truck && k.id !== 'flame'), other(k => !k.truck && k.id !== 'classic')];
+  for (const id of ['toShop', 'endShop']) $(id).innerHTML = side.map(k => `<img src="${thumbs[k]}" alt="">`).join('') + `<img class="now" src="${thumbs[save.skin]}" alt=""><svg viewBox="0 0 24 24"><path d="M16 2v4H3v4h13v4l6-6zM8 22v-4h13v-4H8v-4l-6 6z"/></svg>`;
 }
 function shop(from) {
   g.shopFrom = from; coinText(); show('shop'); const grid = $('balls'); grid.textContent = '';
+  const redo = () => { persist(); wear(save.skin); const y = grid.scrollTop; shop(g.shopFrom); $('balls').scrollTop = y; };
   for (const k of SKINS) {
     const own = save.owned.includes(k.id), e = document.createElement('button'), im = new Image(), t = document.createElement('span'); im.src = thumbs[k.id]; im.alt = ''; im.draggable = false; e.append(im, t); e.setAttribute('aria-label', k.id);
     e.className = save.skin === k.id ? 'worn' : own ? 'own' : save.coins >= k.price ? 'can' : 'far'; t.textContent = own ? (save.skin === k.id ? '✓' : '') : k.price;
     e.onclick = () => {
-      if (own) { save.skin = k.id; fx.tap(); say('skin_' + k.id); } else if (save.coins >= k.price) { save.coins -= k.price; save.owned.push(k.id); save.skin = k.id; fx.win(); say('newride', 'skin_' + k.id); } else { fx.no(); say('save'); e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); return; }
-      persist(); wear(save.skin); const y = grid.scrollTop; shop(g.shopFrom); grid.scrollTop = y;
+      if (own) { save.skin = k.id; fx.tap(); say('skin_' + k.id); redo(); }
+      else if (save.coins >= k.price) confirmBuy(k, redo);
+      else { fx.no(); say('save'); e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); }
     }; grid.append(e);
   }
 }
+// Nothing is bought until he taps the green button. It ignores taps for a moment, so a double tap cannot buy.
+function confirmBuy(k, done) {
+  const yes = $('buyYes'); $('buyPic').src = thumbs[k.id]; $('buyPrice').textContent = k.price; $('buy').hidden = false; fx.tap(); say('skin_' + k.id, 'buy'); const open = performance.now(); yes.classList.add('wait'); setTimeout(() => yes.classList.remove('wait'), 900);
+  yes.onclick = () => {
+    if (performance.now() - open < 900 || $('buy').hidden || save.owned.includes(k.id) || save.coins < k.price) return;
+    $('buy').hidden = true; save.coins -= k.price; save.owned.push(k.id); save.skin = k.id; fx.win(); say('newride', 'skin_' + k.id); done();
+  };
+}
+const lastBuy = () => SKINS.find(k => k.id === save.owned.filter(id => SKINS.find(x => x.id === id)?.price).at(-1));
 
 // ---------- Parents ----------
 function parents() {
@@ -300,17 +316,20 @@ function parents() {
   const hard = Object.entries(save.items).filter(([k, v]) => /^[ln]/.test(k) && v.w > v.r).sort((x, y) => (y[1].w - y[1].r) - (x[1].w - x[1].r)).slice(0, 10).map(([k]) => k.slice(1));
   $('hard').textContent = hard.length ? 'Needs practice: ' + hard.join(', ') : save.totals.q ? 'No letter or number is missed more often than it is found.' : 'Progress shows here after the first few questions.';
   $('sum').textContent = `${save.totals.levels} level${save.totals.levels === 1 ? '' : 's'} finished, ${save.totals.q} questions answered.`;
+  const lb = lastBuy(); $('refund').hidden = !lb; $('refundText').textContent = lb ? `Newest purchase: ${SKIN_NAMES[lb.id]}, ${lb.price} coins. Returning it gives the coins back.` : 'Nothing bought yet.';
   $('kid').value = save.opts.name; $('music').checked = save.opts.music; $('auto').checked = save.opts.auto; for (const r of document.querySelectorAll('[name=rails]')) r.checked = r.value === save.opts.rails; $('reset').textContent = 'Erase all progress'; $('reset').dataset.sure = '';
 }
 $('kid').oninput = e => { save.opts.name = e.target.value; persist(); L.used = true; }; $('music').onchange = e => { save.opts.music = e.target.checked; audio.setMusic(save.opts.music); persist(); }; $('auto').onchange = e => { save.opts.auto = e.target.checked; persist(); };
 for (const r of document.querySelectorAll('[name=rails]')) r.onchange = () => { save.opts.rails = r.value; persist(); L.used = true; };
+$('refund').onclick = () => { const k = lastBuy(); if (!k) return; save.owned = save.owned.filter(id => id !== k.id); save.coins += k.price; if (save.skin === k.id) { save.skin = 'flame'; wear('flame'); } persist(); coinText(); parents(); };
 $('reset').onclick = e => { if (e.target.dataset.sure) { reset(); g.level = 1; wear(save.skin); L.used = true; parents(); } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to erase everything'; } };
 // A parent holds the button for two seconds. A quick tap does nothing.
 let hold; const pb = $('toParents'); pb.addEventListener('pointerdown', () => { pb.classList.add('holding'); hold = setTimeout(() => { pb.classList.remove('holding'); audio.init(); parents(); }, 2000); }); for (const n of ['pointerup', 'pointerleave', 'pointercancel']) pb.addEventListener(n, () => { clearTimeout(hold); pb.classList.remove('holding'); });
 
 const tap = (id, f) => $(id).addEventListener('click', () => { audio.init(); fx.tap(); f(); });
 tap('play', () => play()); tap('prev', () => { g.level = Math.max(1, g.level - 1); home(); }); tap('next', () => { g.level = Math.min(save.level, g.level + 1); home(); });
-tap('toShop', () => { shop('home'); say('shop'); }); tap('shopBack', () => { if (g.shopFrom === 'end') show('end'); else home(); }); tap('endShop', () => { shop('end'); say('shop'); });
+tap('toShop', () => { shop('home'); say('shop'); }); tap('shopBack', () => { if (g.shopFrom === 'end') { rides(); show('end'); } else home(); }); tap('endShop', () => { shop('end'); say('shop'); });
+tap('buyNo', () => { audio.hush(); $('buy').hidden = true; });
 tap('endNext', () => { g.level = L.n + 1; play(); }); tap('endHome', () => { g.level = save.level; home(); }); tap('parentsBack', () => { save.opts.name = $('kid').value.trim(); persist(); home(); });
 tap('pauseBtn', () => { g.paused = true; audio.hush(); audio.roll(0, false); show('pause'); }); tap('resume', () => { g.paused = false; show(null); if (g.q) askNow(true); }); tap('quit', () => { g.level = L.n; audio.hush(); home(); });
 $('question').addEventListener('click', () => { audio.init(); askNow(true); });

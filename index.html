@@ -57,6 +57,8 @@ h2{margin:0;font-size:46px;line-height:1;font-weight:800}
 .card .btn{box-shadow:0 7px 0 rgba(20,26,60,.18);background:#e9eefb}.card .big{background:var(--red);box-shadow:0 10px 0 #b72a17}.card .glow{background:var(--sun)}
 #endPins{display:flex;gap:7px}#endPins i{width:20px;height:46px;border-radius:11px 11px 7px 7px;background:#dfe3ef}#endPins .on{background:linear-gradient(var(--sun) 0 22%,var(--red) 22% 34%,var(--sun) 34%)}
 #goal{display:flex;align-items:center;gap:14px;width:min(400px,100%);font-size:22px;font-weight:800}#goal img{width:76px;height:76px}#goal div{flex:1;height:24px;border-radius:12px;background:#dfe3ef;overflow:hidden}#goalBar{display:block;height:100%;background:var(--sun)}
+.rides{position:relative;width:236px;height:92px;padding:0;gap:0;overflow:visible}.rides img{position:absolute;width:80px;height:80px;top:8px;pointer-events:none}.rides img:nth-child(1){left:2px}.rides img:nth-child(2){right:4px;width:62px;height:62px;top:16px}.rides .now{width:118px;height:118px;top:-15px;left:59px}.rides svg{position:absolute;right:-9px;top:-13px;width:42px;height:42px;padding:8px;border-radius:50%;background:var(--blue);fill:#fff;box-shadow:0 0 0 4px var(--paper)}
+#buy .card{width:min(460px,100%)}#buyPic{width:min(270px,48vh);height:min(270px,48vh)}#buy .btn{width:150px;height:110px;border-radius:34px;padding:0;color:#fff;justify-content:center}#buy .btn svg{width:58px;height:58px}#buyNo{background:var(--red)}#buy #buyYes{width:210px;gap:12px;background:#27a844}#buyYes .can{font-size:32px}#buyYes .can span{display:inline-flex;align-items:center;gap:6px}#buyYes .can span::before{width:32px;height:32px;border-width:3px}#buy .wait{opacity:.45}
 #shop{place-items:stretch;padding:18px 0 0}.shopin{display:grid;grid-template-rows:auto 1fr;gap:16px;min-height:0;width:min(1060px,100%);margin:auto;height:100%}
 .shoptop{display:flex;justify-content:space-between;align-items:center;padding:0 22px}
 .scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
@@ -91,14 +93,15 @@ input[type=checkbox],input[type=radio]{width:26px;height:26px;margin:0;accent-co
   <div class="top"><h1>Rolly<span>Road</span></h1><div class="coins" data-coins>0</div></div>
   <div class="menu"><button class="btn big" id="play"><svg viewBox="0 0 24 24"><path d="M6 3.500v17l15-8.500z"/></svg>Play</button>
     <div class="pick"><button class="btn" id="prev" aria-label="Earlier level"><svg viewBox="0 0 24 24"><path d="M16 4 7 12l9 8z"/></svg></button><p><span id="levelName"></span><small id="worldName"></small></p><button class="btn" id="next" aria-label="Later level"><svg viewBox="0 0 24 24"><path d="m8 4 9 8-9 8z"/></svg></button></div>
-    <button class="btn" id="toShop"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m0 3a7 7 0 0 1 6.300 4H5.700A7 7 0 0 1 12 5m0 14a7 7 0 0 1-6.300-4h12.600A7 7 0 0 1 12 19"/></svg>Garage</button>
+    <button class="btn rides" id="toShop" aria-label="Choose a ride"></button>
     <button class="btn" id="toParents"><span>Parents: hold</span></button></div>
 </div>
 <div id="end" class="sheet" hidden><div class="card"><h2 id="endLevel"></h2><div id="endPins"></div><div class="coins" id="endGot"></div>
   <div id="goal"><img id="goalBall" alt="Next ride"><div><span id="goalBar"></span></div><span id="goalText"></span></div>
-  <div class="row"><button class="btn" id="endHome" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v9h5v-6h4v6h5v-9h3z"/></svg></button><button class="btn big" id="endNext">Next<svg viewBox="0 0 24 24"><path d="M6 3.500v17l15-8.500z"/></svg></button><button class="btn" id="endShop">Garage</button></div></div></div>
+  <div class="row"><button class="btn" id="endHome" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v9h5v-6h4v6h5v-9h3z"/></svg></button><button class="btn big" id="endNext">Next<svg viewBox="0 0 24 24"><path d="M6 3.500v17l15-8.500z"/></svg></button><button class="btn rides" id="endShop" aria-label="Choose a ride"></button></div></div></div>
 <div id="pause" class="sheet" hidden><div class="card"><h2>Paused</h2><div class="row"><button class="btn" id="quit" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v9h5v-6h4v6h5v-9h3z"/></svg></button><button class="btn big" id="resume"><svg viewBox="0 0 24 24"><path d="M6 3.500v17l15-8.500z"/></svg>Play</button></div></div></div>
 <div id="shop" class="sheet" hidden><div class="shopin"><div class="shoptop"><button class="btn" id="shopBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M16 4 7 12l9 8z"/></svg></button><h2 style="color:#fff">Garage</h2><div class="coins" data-coins>0</div></div><div id="balls" class="scroll"></div></div></div>
+<div id="buy" class="sheet" hidden><div class="card"><img id="buyPic" alt=""><div class="row"><button class="btn" id="buyNo" aria-label="No"><svg viewBox="0 0 24 24"><path d="M5 2.500 12 9.500l7-7L21.500 5l-7 7 7 7-2.500 2.500-7-7-7 7L2.500 19l7-7-7-7z"/></svg></button><button class="btn" id="buyYes" aria-label="Yes, buy it"><svg viewBox="0 0 24 24"><path d="M9 20.500.500 12 3.500 9 9 14.500 20.500 3l3 3z"/></svg><span class="can"><span id="buyPrice"></span></span></button></div></div></div>
 <div id="parents" class="sheet" hidden><div class="card scroll">
   <div class="row" style="justify-content:space-between"><h2>For parents</h2><button class="btn" id="parentsBack">Done</button></div>
   <div><h3>Learning</h3><p id="sum"></p><p id="hard"></p></div>
@@ -106,6 +109,7 @@ input[type=checkbox],input[type=radio]{width:26px;height:26px;margin:0;accent-co
   <div><h3>First name</h3><p style="margin-bottom:8px">Some levels then spell the name.</p><input id="kid" maxlength="9" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="First name"></div>
   <div><h3>Safety rails</h3><label class="opt"><input type="radio" name="rails" id="rails-lots" value="lots">Almost everywhere</label><label class="opt"><input type="radio" name="rails" id="rails-some" value="some">Fewer as levels go up</label><label class="opt"><input type="radio" name="rails" id="rails-few" value="few">Hardly any</label></div>
   <div><h3>Playing</h3><label class="opt"><input type="checkbox" id="auto">Rolls forward by itself</label><label class="opt"><input type="checkbox" id="music">Music</label></div>
+  <div><h3>Rides</h3><p id="refundText" style="margin-bottom:8px"></p><button class="btn" id="refund">Return it</button></div>
   <button class="btn" id="reset" style="justify-self:start">Erase all progress</button></div></div>
 <div id="loading">Rolling in…</div>
 <script type="module" src="./main.js"></script>
