@@ -28,8 +28,9 @@ export const SKINS = [
   ['rainbow', 140, c => ['#ff3b3b', '#ff9a2e', '#ffe02e', '#3fce5a', '#2aa3ff', '#4a54e8', '#a04be0'].forEach((k, i) => { c.fillStyle = k; c.fillRect(0, i * 73.2, 1024, 74); })],
   ['gold', 200, c => { const g = c.createLinearGradient(0, 0, 0, 512); ['#fff3b0', '#ffc928', '#d98f0a', '#ffd84a', '#b87400'].forEach((k, i) => g.addColorStop(i / 4, k)); c.fillStyle = g; c.fillRect(0, 0, 1024, 512); c.fillStyle = '#fff7cf'; for (let i = 0; i < 6; i++) { c.save(); c.translate(85 + i * 171, 256); c.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 24 : 56; c.lineTo(r * Math.sin(k * Math.PI / 5), -r * Math.cos(k * Math.PI / 5)); } c.fill(); c.restore(); } }]
 ].map(([id, price, draw]) => ({ id, price, draw }));
+SKINS.unshift(...[['flame', 0], ['dino', 40], ['shark', 70], ['fire', 100], ['police', 130], ['goldtruck', 250]].map(([id, price]) => ({ id, price, truck: true })));
 
 export function paintSkin(id) {
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512;
-  (SKINS.find(s => s.id === id) || SKINS[0]).draw(cv.getContext('2d')); return cv;
+  (SKINS.find(s => s.id === id && s.draw) || SKINS.find(s => s.draw)).draw(cv.getContext('2d')); return cv;
 }

@@ -2,7 +2,7 @@
 import * as THREE from './lib/three.module.min.js';
 import { Track } from './track.js';
 import { drawFace, LETTER_FONT } from './learn.js';
-import { SPELL } from './content.js';
+import { makeCar, truckGeo, carGeo, CAR_COLORS } from './trucks.js';
 
 export const BALL_R = .55, PER_WORLD = 3;
 const TAU = Math.PI * 2;
@@ -11,9 +11,12 @@ export const WORLDS = [
   { name: 'Candy Hills', sky: ['#ff8fc7', '#fff0d6'], fog: '#ffe3de', ground: '#ffb3d5', road: 'biscuit', side: '#8a4a2a', rail: ['#ff3f6e', '#ffffff'], sun: '#fff1e0', hemi: ['#fff0f6', '#e0a0b8'] },
   { name: 'Dino Jungle', sky: ['#35b0d8', '#e8f7c4'], fog: '#d3efc0', ground: '#4c9a3a', road: 'stone', side: '#6d6250', rail: ['#7ad12f', '#2f5a1c'], sun: '#fff6cf', hemi: ['#ecffe0', '#6b8a4a'] },
   { name: 'Sunset Sea', sky: ['#5a4fb8', '#ffb067'], fog: '#ffb987', ground: '#2577a8', road: 'dock', side: '#7a4a30', rail: ['#ffffff', '#e8413c'], sun: '#ffd9a8', hemi: ['#ffe0c8', '#6a6aa8'] },
-  { name: 'Outer Space', sky: ['#0a0830', '#4a2490'], fog: '#2b1763', ground: null, road: 'metal', side: '#3b3f78', rail: ['#38e8ff', '#5b2fd0'], sun: '#ffffff', hemi: ['#c8c8ff', '#6a4ab0'] }
+  { name: 'Outer Space', sky: ['#0a0830', '#4a2490'], fog: '#2b1763', ground: null, road: 'metal', side: '#3b3f78', rail: ['#38e8ff', '#5b2fd0'], sun: '#ffffff', hemi: ['#c8c8ff', '#6a4ab0'] },
+  { name: 'Truck Arena', sky: ['#2a78dc', '#ffe6bd'], fog: '#f6dcb4', ground: '#b9854f', road: 'dirt', side: '#6d4526', rail: ['#ffd22e', '#e8312a'], sun: '#fff0cf', hemi: ['#fff4e0', '#a87a50'] },
+  { name: 'Toy Track', sky: ['#6cc4ff', '#fff3d8'], fog: '#e6f0ea', ground: '#4fae7c', road: 'orange', side: '#c9480a', rail: ['#ff8a1f', '#ff7410'], sun: '#fff6e4', hemi: ['#ffffff', '#c9a88a'] }
 ];
-export const worldOf = n => Math.floor((n - 1) / PER_WORLD) % WORLDS.length;
+const ORDER = [5, 0, 6, 1, 5, 2, 6, 3, 5, 4, 6]; // Every other world is about trucks and cars.
+export const worldOf = n => ORDER[Math.floor((n - 1) / PER_WORLD) % ORDER.length];
 
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return c; };
 export const tex = (cv, repeat) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
@@ -33,6 +36,12 @@ function roadTexture(kind) {
       c.fillStyle = '#efbd78'; c.fillRect(0, 0, S, S); for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) { shade(c, [34, 80, 73], 6); c.beginPath(); c.roundRect(i * 128 + 5, k * 128 + 5, 118, 118, 20); c.fill(); c.fillStyle = 'rgba(150,80,30,.35)'; for (const a of [40, 88]) for (const b of [40, 88]) { c.beginPath(); c.arc(i * 128 + a, k * 128 + b, 6, 0, TAU); c.fill(); } }
     } else if (kind === 'stone') {
       c.fillStyle = '#7d7462'; c.fillRect(0, 0, S, S); for (let r = 0; r < 4; r++) for (let i = -1; i < 4; i++) { shade(c, [42, 20, 66], 10); c.beginPath(); c.roundRect(i * 170 + (r % 2) * 85 + 5, r * 128 + 5, 160, 118, 26); c.fill(); }
+    } else if (kind === 'dirt') {
+      c.fillStyle = '#b07a45'; c.fillRect(0, 0, S, S); for (let i = 0; i < 900; i++) { c.fillStyle = rng() < .5 ? 'rgba(90,50,20,.16)' : 'rgba(255,220,170,.16)'; c.beginPath(); c.arc(rng() * S, rng() * S, 2 + rng() * 9, 0, TAU); c.fill(); }
+      for (const x of [96, 330]) for (let y = 0; y < S; y += 32) { c.fillStyle = 'rgba(70,38,14,.38)'; for (const k of [0, 1]) { c.beginPath(); c.moveTo(x + k * 44, y + (k ? 0 : 12)); c.lineTo(x + 36 + k * 44, y + (k ? 12 : 0)); c.lineTo(x + 36 + k * 44, y + (k ? 26 : 14)); c.lineTo(x + k * 44, y + (k ? 14 : 26)); c.fill(); } }
+    } else if (kind === 'orange') {
+      c.fillStyle = '#ff7f16'; c.fillRect(0, 0, S, S); c.fillStyle = 'rgba(255,255,255,.13)'; for (const x of [70, 150, 344, 424]) c.fillRect(x, 0, 18, S); c.fillStyle = 'rgba(150,50,0,.2)'; c.fillRect(250, 0, 12, S);
+      c.fillStyle = '#1f6fe5'; c.fillRect(0, 0, S, 46); c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(0, 6, S, 6); c.fillStyle = '#174fa8'; for (const x of [110, 256, 402]) { c.beginPath(); c.arc(x, 26, 9, 0, TAU); c.fill(); }
     } else {
       c.fillStyle = '#5a60a8'; c.fillRect(0, 0, S, S); for (let i = 0; i < 2; i++) for (let k = 0; k < 2; k++) { shade(c, [235, 32, 60], 6); c.beginPath(); c.roundRect(i * 256 + 5, k * 256 + 5, 246, 246, 24); c.fill(); c.strokeStyle = 'rgba(120,240,255,.55)'; c.lineWidth = 5; c.strokeRect(i * 256 + 46, k * 256 + 46, 164, 164); }
     }
@@ -47,11 +56,11 @@ const lam = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
 const mesh = (g, m, x = 0, y = 0, z = 0, cast = true) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = cast; return o; };
 export const GATE_COLORS = ['#2577e3', '#f58a07', '#8e44c9'];
 
-function faceCanvas(face, frame, S = 384) {
-  return canvas(S, S, c => { c.fillStyle = frame; c.beginPath(); c.roundRect(0, 0, S, S, 56); c.fill(); c.fillStyle = '#fffdf6'; c.beginPath(); c.roundRect(22, 22, S - 44, S - 44, 40); c.fill(); c.translate(32, 32); drawFace(c, S - 64, face); });
+function faceCanvas(face, frame, S = 384, full = false) {
+  return canvas(S, S, c => { c.fillStyle = frame; if (full) c.fillRect(0, 0, S, S); c.beginPath(); c.roundRect(0, 0, S, S, 56); c.fill(); c.fillStyle = '#fffdf6'; c.beginPath(); c.roundRect(22, 22, S - 44, S - 44, 40); c.fill(); c.translate(32, 32); drawFace(c, S - 64, face); });
 }
 
-export function buildLevel(n, { learner, rails, name, plain }) {
+export function buildLevel(n, { learner, rails, name, plain, spelling = true }) {
   const rng = rngOf(n), T = new Track(), W = WORLDS[worldOf(n)], root = new THREE.Group(), ents = [], coins = [], questions = [], d = Math.min(1, (n - 1) / 20);
   const int = (a, b) => a + Math.floor(rng() * (b - a + 1)), pick = a => a[Math.floor(rng() * a.length)], railed = rails === 'lots' ? true : rails === 'few' ? false : null;
   const railMat = lam('#fff', { map: stripes(W.rail) });
@@ -111,9 +120,17 @@ export function buildLevel(n, { learner, rails, name, plain }) {
     let used = 0; ents.push({ s, update(t, dt) { used -= dt; m.material.opacity = .9 + .1 * Math.sin(t * 7); }, hit(b) { if (Math.abs(b.s - s) < 1.8 && used <= 0 && b.vs > 0 && Math.abs(b.u) < o.w / 2) { used = 1.5; b.vs = Math.max(b.vs, 14); return 'whoosh'; } } });
   };
 
+  // Parked cars to drive over. They flatten and bounce him into the air.
+  const parked = (s, u) => {
+    const o = makeCar(pick(CAR_COLORS)); T.place(o, s, u, 0); o.rotation.y += Math.PI / 2 * pick([-1, 1]); add(o); let flat = 0;
+    ents.push({ s, update(t, dt) { if (flat && flat < 1) { flat = Math.min(1, flat + dt * 9); o.scale.set(1 + flat * .16, 1 - flat * .68, 1 + flat * .1); } }, hit(b) {
+      if (flat || Math.abs(b.s - s) > .95 || Math.abs(b.u - u) > 1.45 || b.y - T.at(b.s).y > 1.7) return; flat = .01; b.vy = 5.2; b.ground = false; b.vs = Math.max(b.vs, 8); return 'crunch';
+    } });
+  };
   // Pieces of road.
   const w = () => 7 - d * 1.2, straight = (len, o = {}) => T.add({ len, w: w(), ...o });
   const BEATS = {
+    cars() { const s = T.length, k = n > 6 ? 4 : 3; straight(15 + k * 4.4 + 5, { check: true, w: 7, rail: railed ?? true }); ents.push({ s: s + 4, crush: true, update() {}, hit() {} }); for (let i = 0; i < k; i++) for (const u of [-1.35, 1.35]) parked(s + 15 + i * 4.4, u); },
     curve() { const r = open(.25 + d * .4), s = T.length; straight(26, { turn: turn(.8), rail: r, check: true }); const k = rng() * 3; addCoins(s + 4, s + 24, 6, t => Math.sin(t * 5 + k) * 1.4); },
     slope() { const s = T.length; straight(6, { check: true }); straight(20, { rise: -5 }); straight(8); addCoins(s + 8, s + 26, 6); },
     crates() { straight(14, { check: true }); crates(T.length - 2); straight(10); },
@@ -144,20 +161,24 @@ export function buildLevel(n, { learner, rails, name, plain }) {
     questions.push(q);
   };
   const trail = () => {
-    if (n % 2 === 0) {
-      const own = name && n % 6 === 0, word = own ? name : pick(SPELL[n > 9 ? 1 : 0]), gap = 7, s = T.length + 13; straight(16 + word.length * gap, { check: true });
-      const tiles = [...word].map((ch, i) => {
-        const o = mesh(box(1.7, 1.7, .4), [0, 1, 2, 3, 4, 5].map(f => f === 4 ? new THREE.MeshBasicMaterial({ map: tex(faceCanvas({ kind: 'text', t: ch }, ['#e8413c', '#2577e3', '#2ba84a', '#f58a07'][i % 4], 256)) }) : lam(['#e8413c', '#2577e3', '#2ba84a', '#f58a07'][i % 4])));
-        const t = { o, ch, s: s + i * gap, u: Math.sin(i * 1.9 + n) * 1.6, i }; T.place(o, t.s, t.u, 1.35); add(o); return t;
-      });
-      ents.push({ s: s + word.length * gap / 2, spell: { word, own, tiles, start: s - 11 }, wide: 99, update(t) { for (const k of tiles) if (!k.got) { const p = T.at(k.s); k.o.position.y = p.y + 1.35 + Math.sin(t * 3 + k.i) * .14; } }, hit() {} });
+    if (n % 2 === 0 && spelling) {
+      // Rows of letters. One tile in each row is the next letter of the word. There are two spare rows, so he can miss twice.
+      const sp = learner.spell(n % 6 === 0 ? name : ''), ways = sp.lvl ? 3 : 2, gap = 12, step = ways > 2 ? 2.35 : 3.1, count = sp.word.length + 2, s0 = T.length + 17; straight(19 + count * gap, { check: true, w: ways > 2 ? 8.2 : 7, rail: true });
+      const looks = new Map(), look = (ch, i) => { const key = ch + i; if (!looks.has(key)) looks.set(key, new THREE.MeshBasicMaterial({ map: tex(faceCanvas({ kind: 'text', t: ch }, GATE_COLORS[i], 256, true)) })); return looks.get(key); };
+      const sides = GATE_COLORS.map(c => lam(c)), rows = Array.from({ length: count }, (_, r) => ({ s: s0 + r * gap, tiles: Array.from({ length: ways }, (_, i) => { const o = mesh(box(1.75, 1.75, .4), [0, 1, 2, 3, 4, 5].map(() => sides[i])), base = (i - (ways - 1) / 2) * step; T.place(o, s0 + r * gap, base, 1.3); add(o); return { o, base, u: base, i }; }) }));
+      // Puts the letters still needed on the rows ahead.
+      const fill = at => rows.filter(r => !r.done).forEach((r, k) => { const ch = sp.word[at + k]; r.ch = ch; if (!ch) { r.tiles.forEach(t => t.o.visible = false); return; } const ok = Math.floor(rng() * ways), bad = sp.wrong(ch); r.tiles.forEach((t, i) => { t.ok = i === ok; t.ch = t.ok ? ch : bad.pop(); t.o.visible = true; t.o.material = [0, 1, 2, 3].map(() => sides[i]).concat(look(t.ch, i), sides[i]); }); });
+      fill(0); const p = { ...sp, rows, fill, i: 0, slips: 0, start: s0 - 15, end: s0 + (count - 1) * gap + 1.5 };
+      ents.push({ s: s0 + count * gap / 2, spell: p, wide: 99, hit() {}, update(t) {
+        rows.forEach((r, k) => { if (r.done) return; const o = T.at(r.s), dx = sp.lvl > 1 ? Math.sin(t * 1.2 + k * 2) * (ways > 2 ? .55 : .8) : 0; for (const x of r.tiles) { x.u = x.base + dx; T.place(x.o, r.s, x.u, 1.3 + Math.sin(t * 3 + k) * .08); x.o.scale.setScalar(p.hint && x.ok && r === rows.find(q => !q.done) ? 1.08 + .1 * Math.sin(t * 9) : 1); } });
+      } });
     } else {
       const k = Math.min(10, 4 + Math.ceil(n / 3) + int(0, 1)), s = T.length + 6, ph = rng() * 3; straight(12 + k * 2.4, { check: true, turn: n > 3 ? turn(.4) : 0 }); addCoins(s, s + (k - 1) * 2.4, k, t => Math.sin(t * k * .7 + ph) * 1.5);
     }
   };
 
   straight(14);
-  addCoins(8, 13, 3); beat(); question(); beat(); trail(); question(); beat(); if (n > 1) { beat(); question(); }
+  addCoins(8, 13, 3); beat(); question(); BEATS.cars(); trail(); question(); beat(); if (n > 1) { beat(); question(); } if (worldOf(n) > 4) BEATS.cars();
   straight(8, { check: true }); const finish = T.length; straight(20, { w: 8, rise: -.6 }); const deck = T.length; straight(12, { w: 8, rise: 0 });
 
   // Finish arch and bowling pins.
@@ -206,6 +227,22 @@ function makeScenery(id, W, T, rng) {
     const isl = spots(34, 16, 90); scatter(isl, [[geo('isl', () => new THREE.SphereGeometry(7, 20, 10).scale(1, .22, 1)), lam('#f2d08c')], [geo('trunk', () => new THREE.CylinderGeometry(.3, .5, 9, 8).rotateZ(.12).translate(0, 5.5, 0)), lam('#94643c')], ...[0, 1, 2, 3, 4].map(k => [geo('frond' + k, () => new THREE.ConeGeometry(.9, 5, 5).scale(1, 1, .3).rotateZ(1.95).translate(-2.2, 9.4, 0).rotateY(k * TAU / 5)), lam('#2f9e54')])], () => ({ sx: .7 + rng() * .7, y: low }));
     scatter(spots(22, 12, 80), [[geo('hull', () => new THREE.CylinderGeometry(1.6, .9, 1.4, 4).scale(1.8, 1, .8)), tinted(), .5], [geo('sail', () => new THREE.ConeGeometry(2, 5.6, 3).scale(1, 1, .16)), lam('#fff'), 4.4]], () => ({ sx: .9 + rng() * .6, y: low, tint: any(['#e8413c', '#2577e3', '#ffd22e']) })); cloud(20, '#ffd9c2', 8);
     const sun = new THREE.Mesh(new THREE.CircleGeometry(34, 40), new THREE.MeshBasicMaterial({ color: '#ffe38a', fog: false })); sun.userData.far = true; g.add(sun);
+  } else if (id > 4) {
+    const wheel = [-.66, .66].flatMap(z => [-.62, .62].map(x => [x, z])), trucks = (list, f) => scatter(list, [[truckGeo.body(), tinted()], [truckGeo.glass(), lam('#22324a')], [truckGeo.roof(), tinted()], ...wheel.flatMap(([x, z], i) => [[geo('sw' + i, () => truckGeo.tyre().clone().translate(x, -.1, z)), lam('#1c1d22')], [geo('sh' + i, () => truckGeo.hub().clone().translate(x, -.1, z)), lam('#ffd22e')]])], f);
+    const cars = (list, f) => scatter(list, [[carGeo.body(), tinted()], [carGeo.glass(), lam('#22324a')], [carGeo.wheels(-.55), lam('#1c1d22')], [carGeo.wheels(.55), lam('#1c1d22')]], f);
+    if (id === 5) {
+      const crowd = tex(canvas(256, 128, c => { c.fillStyle = '#aebbd6'; c.fillRect(0, 0, 256, 128); for (let y = 0; y < 5; y++) for (let x = 0; x < 13; x++) { const X = x * 20 + (y % 2) * 10 + 5, Y = y * 26 + 8; if (rng() < .12) continue; c.fillStyle = any(['#ff4b4b', '#ffd22e', '#2aa9ff', '#fff', '#37c96b', '#ff8a1f']); c.beginPath(); c.ellipse(X, Y + 15, 8, 10, 0, 0, TAU); c.fill(); c.fillStyle = any(['#f2c79c', '#8a5a3a', '#d9a06a']); c.beginPath(); c.arc(X, Y, 5.5, 0, TAU); c.fill(); } }));
+      scatter(spots(26, 30, 75), [0, 1, 2].map(k => [geo('stand' + k, () => new THREE.BoxGeometry(26, 7 + k * 6, 6).translate(0, (7 + k * 6) / 2, k * 6 - 6)), lam('#fff', { map: crowd })]), () => ({ sx: .9 + rng() * .5, y: low }));
+      trucks(spots(16, 13, 40), p => ({ sx: 3.4 + rng() * 2, y: low + 2.6, tint: any(CAR_COLORS) })); cars(spots(26, 11, 45), () => ({ sx: 2.6, sy: any([2.6, 1, 2.6]), y: low, tint: any(CAR_COLORS) }));
+      scatter(spots(50, 10, 45), [0, 1, 2].map(k => [geo('tyres' + k, () => new THREE.TorusGeometry(1.5, .7, 10, 20).rotateX(Math.PI / 2).translate(0, .7 + k * 1.3, 0)), lam(k === 1 ? '#f4f4f4' : '#24252b')]), () => ({ sx: .8 + rng() * .5, y: low }));
+      scatter(spots(24, 16, 70), [[ball(9, 22, 14), lam('#a87443')]], () => ({ sx: .8 + rng() * .8, sy: .4 + rng() * .3, y: low - 1 }));
+      scatter(spots(12, 18, 60), [[cyl(.35, .5, 30, 10), lam('#8c97ad'), 15], [geo('flood', () => new THREE.BoxGeometry(7, 3.4, .8).translate(0, 31, 0)), new THREE.MeshBasicMaterial({ color: '#fffbe0' })]], () => ({ sx: 1, y: low })); cloud(16, '#fff', 14);
+    } else {
+      const abc = ['A', 'B', 'C', '1', '2', '3'].map((ch, i) => lam('#fff', { map: tex(faceCanvas({ kind: 'text', t: ch }, CAR_COLORS[i], 256, true)) })); abc.forEach((m, i) => scatter(spots(8, 12, 60), [[geo('block', () => new THREE.BoxGeometry(6, 6, 6).translate(0, 3, 0)), m]], () => ({ sx: .8 + rng() * .8, y: low })));
+      cars(spots(34, 10, 50), () => ({ sx: 3 + rng() * 2.5, y: low, tint: any(CAR_COLORS) })); trucks(spots(12, 13, 45), () => ({ sx: 4 + rng() * 2, y: low + 3, tint: any(CAR_COLORS) }));
+      scatter(spots(12, 20, 60), [[geo('loop', () => new THREE.CylinderGeometry(9, 9, 3.4, 40, 1, true).rotateX(Math.PI / 2).translate(0, 9, 0)), lam('#ff7f16', { side: THREE.DoubleSide })], [geo('loopfoot', () => new THREE.BoxGeometry(7, 1.2, 4.4)), lam('#1f6fe5'), .4]], () => ({ sx: .8 + rng() * .6, y: low }));
+      scatter(spots(30, 12, 60), [[geo('cone', () => new THREE.ConeGeometry(1.2, 3.6, 18).translate(0, 1.8, 0)), lam('#ff5a1f')], [geo('coneband', () => new THREE.CylinderGeometry(.62, .86, .7, 18).translate(0, 1.6, 0)), lam('#fff')]], () => ({ sx: 1 + rng(), y: low })); cloud(16, '#fff', 12);
+    }
   } else {
     const n = 1400, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = rng() * TAU, b = Math.acos(rng() * 2 - 1); p.set([Math.sin(b) * Math.cos(a) * 340, Math.cos(b) * 340, Math.sin(b) * Math.sin(a) * 340], i * 3); }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(p, 3)); const st = new THREE.Points(sg, new THREE.PointsMaterial({ color: '#fff', size: 2.2, sizeAttenuation: false, fog: false })); st.userData.follow = true; g.add(st);

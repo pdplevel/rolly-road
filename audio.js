@@ -1,5 +1,5 @@
 // Spoken clips, sound effects, rolling noise and a quiet music loop. All Web Audio.
-let ac, master, music, voice, sfx, rollGain, rollFilter, index, bytes, token = 0, musicOn = true, theme = 0;
+let ac, master, music, voice, sfx, rollGain, rollFilter, motor, motorGain, index, bytes, token = 0, musicOn = true, theme = 0;
 const cache = new Map();
 
 export async function init() {
@@ -15,6 +15,7 @@ export async function init() {
   for (let i = 0; i < d.length; i++) { b = (b + .04 * (Math.random() * 2 - 1)) / 1.04; d[i] = b * 5; }
   const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
   rollFilter = ac.createBiquadFilter(); rollFilter.type = 'bandpass'; rollFilter.Q.value = .6; rollGain = g(0);
+  motor = ac.createOscillator(); motor.type = 'sawtooth'; motor.frequency.value = 40; motorGain = g(0); const low = ac.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 340; motor.connect(low).connect(motorGain).connect(master); motor.start();
   src.connect(rollFilter).connect(rollGain).connect(master); src.start();
   setMusic(musicOn); loop();
 }
@@ -66,6 +67,7 @@ export const fx = {
   coin: (n = 0) => { const f = note(SCALE[n % SCALE.length]); tone(f, .12, { type: 'triangle' }); tone(f * 1.5, .25, { type: 'triangle', at: .06, vol: .3 }); },
   thud: (v = 1) => { tone(130, .16, { to: 50, vol: .6 * v }); noise(.08, 500, .5 * v); },
   boing: () => { tone(180, .28, { to: 520, vol: .45, type: 'triangle' }); tone(520, .2, { to: 240, at: .14, vol: .25 }); },
+  crunch: () => { noise(.35, 2600, 1); tone(150, .22, { to: 45, vol: .7 }); for (const [f, at] of [[1900, .02], [1300, .07], [2400, .12]]) tone(f, .06, { type: 'square', vol: .07, at }); },
   crash: () => { noise(.3, 1800, .9); tone(200, .1, { to: 90, vol: .5 }); },
   whoosh: () => { noise(.5, 2500, .35); tone(260, .4, { to: 900, vol: .16 }); },
   fall: () => tone(700, .75, { to: 120, vol: .3 }),
@@ -74,11 +76,12 @@ export const fx = {
   tap: () => tone(660, .08, { type: 'triangle', vol: .3 }), no: () => tone(240, .2, { to: 170, type: 'triangle', vol: .35 }),
   pin: () => { tone(900 + Math.random() * 500, .07, { type: 'square', vol: .1 }); noise(.05, 3000, .3); }
 };
-export function roll(speed, ground) {
+export function roll(speed, ground, engine = false) {
   if (!ac) return; const v = Math.abs(speed);
+  motorGain.gain.setTargetAtTime(engine ? .05 + Math.min(.06, v * .005) : 0, ac.currentTime, .08); motor.frequency.setTargetAtTime(38 + v * 5, ac.currentTime, .12);
   rollGain.gain.setTargetAtTime(ground ? Math.min(.3, v * .02) : 0, ac.currentTime, .05); rollFilter.frequency.setTargetAtTime(120 + v * 45, ac.currentTime, .05);
 }
-const TUNES = [[0, 4, 7, 4, 9, 7, 4, 2], [0, 7, 4, 7, 5, 9, 7, 4], [0, 3, 7, 10, 7, 3, 5, 7], [0, 4, 9, 7, 5, 4, 2, 7], [0, 7, 12, 7, 3, 10, 7, 3]], BASS = [0, -3, 5, -5];
+const TUNES = [[0, 4, 7, 4, 9, 7, 4, 2], [0, 7, 4, 7, 5, 9, 7, 4], [0, 3, 7, 10, 7, 3, 5, 7], [0, 4, 9, 7, 5, 4, 2, 7], [0, 7, 12, 7, 3, 10, 7, 3], [0, 0, 7, 5, 7, 9, 7, 5], [0, 4, 7, 12, 9, 7, 5, 2]], BASS = [0, -3, 5, -5];
 let next = 0, step = 0;
 function loop() {
   setInterval(() => {

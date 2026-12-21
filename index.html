@@ -38,7 +38,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #fff;outline-offset:2
 @media(orientation:landscape){#question .col{display:flex;align-items:center;gap:20px}#read{flex-direction:column;align-items:flex-start;gap:0}}
 @keyframes drop{from{transform:translate(-50%,-160px)}}
 #word{position:absolute;top:92px;left:50%;transform:translateX(-50%);display:flex;gap:10px}
-#word span{display:grid;place-items:center;width:min(78px,9.6vw);height:min(84px,11vw);border-radius:20px;background:rgba(255,253,246,.45);color:rgba(28,36,64,.35);font:700 min(54px,7vw)/1 Andika,sans-serif;padding-bottom:6px}#word .on{background:var(--sun);color:var(--ink);animation:bump .4s}
+#word span{display:grid;place-items:center;width:min(78px,9.6vw);height:min(84px,11vw);border-radius:20px;background:rgba(255,253,246,.45);color:rgba(28,36,64,.35);font:700 min(54px,7vw)/1 Andika,sans-serif;padding-bottom:6px}#word .on{background:var(--sun);color:var(--ink);animation:bump .4s}#word .next{background:var(--paper);color:rgba(28,36,64,.6);box-shadow:0 0 0 6px var(--sun)}#word .shake{animation:shake .4s}#word canvas{width:min(84px,11vw);height:min(84px,11vw)}
 #pop{position:absolute;left:50%;top:31%;transform:translate(-50%,-50%);font-size:min(190px,32vw);line-height:1;font-weight:800;color:#fff;-webkit-text-stroke:12px var(--ink);paint-order:stroke fill;opacity:0}
 #pop.hold{opacity:1}#pop.go{animation:pop .85s}@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}22%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}70%{opacity:1;transform:translate(-50%,-50%) scale(1)}to{opacity:0;transform:translate(-50%,-90%) scale(.9)}}@keyframes bump{40%{transform:scale(1.3)}}
 #hand{position:absolute;left:50%;bottom:12%;width:104px;height:104px;margin-left:-52px;animation:hand 1.5s infinite}#hand svg{width:100%;height:100%}
@@ -91,21 +91,21 @@ input[type=checkbox],input[type=radio]{width:26px;height:26px;margin:0;accent-co
   <div class="top"><h1>Rolly<span>Road</span></h1><div class="coins" data-coins>0</div></div>
   <div class="menu"><button class="btn big" id="play"><svg viewBox="0 0 24 24"><path d="M6 3.500v17l15-8.500z"/></svg>Play</button>
     <div class="pick"><button class="btn" id="prev" aria-label="Earlier level"><svg viewBox="0 0 24 24"><path d="M16 4 7 12l9 8z"/></svg></button><p><span id="levelName"></span><small id="worldName"></small></p><button class="btn" id="next" aria-label="Later level"><svg viewBox="0 0 24 24"><path d="m8 4 9 8-9 8z"/></svg></button></div>
-    <button class="btn" id="toShop"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m0 3a7 7 0 0 1 6.300 4H5.700A7 7 0 0 1 12 5m0 14a7 7 0 0 1-6.300-4h12.600A7 7 0 0 1 12 19"/></svg>Balls</button>
+    <button class="btn" id="toShop"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m0 3a7 7 0 0 1 6.300 4H5.700A7 7 0 0 1 12 5m0 14a7 7 0 0 1-6.300-4h12.600A7 7 0 0 1 12 19"/></svg>Garage</button>
     <button class="btn" id="toParents"><span>Parents: hold</span></button></div>
 </div>
 <div id="end" class="sheet" hidden><div class="card"><h2 id="endLevel"></h2><div id="endPins"></div><div class="coins" id="endGot"></div>
-  <div id="goal"><img id="goalBall" alt="Next ball"><div><span id="goalBar"></span></div><span id="goalText"></span></div>
-  <div class="row"><button class="btn" id="endHome" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v9h5v-6h4v6h5v-9h3z"/></svg></button><button class="btn big" id="endNext">Next<svg viewBox="0 0 24 24"><path d="M6 3.500v17l15-8.500z"/></svg></button><button class="btn" id="endShop">Balls</button></div></div></div>
+  <div id="goal"><img id="goalBall" alt="Next ride"><div><span id="goalBar"></span></div><span id="goalText"></span></div>
+  <div class="row"><button class="btn" id="endHome" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v9h5v-6h4v6h5v-9h3z"/></svg></button><button class="btn big" id="endNext">Next<svg viewBox="0 0 24 24"><path d="M6 3.500v17l15-8.500z"/></svg></button><button class="btn" id="endShop">Garage</button></div></div></div>
 <div id="pause" class="sheet" hidden><div class="card"><h2>Paused</h2><div class="row"><button class="btn" id="quit" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v9h5v-6h4v6h5v-9h3z"/></svg></button><button class="btn big" id="resume"><svg viewBox="0 0 24 24"><path d="M6 3.500v17l15-8.500z"/></svg>Play</button></div></div></div>
-<div id="shop" class="sheet" hidden><div class="shopin"><div class="shoptop"><button class="btn" id="shopBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M16 4 7 12l9 8z"/></svg></button><h2 style="color:#fff">Balls</h2><div class="coins" data-coins>0</div></div><div id="balls" class="scroll"></div></div></div>
+<div id="shop" class="sheet" hidden><div class="shopin"><div class="shoptop"><button class="btn" id="shopBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M16 4 7 12l9 8z"/></svg></button><h2 style="color:#fff">Garage</h2><div class="coins" data-coins>0</div></div><div id="balls" class="scroll"></div></div></div>
 <div id="parents" class="sheet" hidden><div class="card scroll">
   <div class="row" style="justify-content:space-between"><h2>For parents</h2><button class="btn" id="parentsBack">Done</button></div>
   <div><h3>Learning</h3><p id="sum"></p><p id="hard"></p></div>
   <div><div id="skills"></div><p style="font-size:15px;margin-top:8px">Each topic gets harder after five right answers in the last six, and easier after three misses in the last four. The percentage counts first tries only.</p></div>
-  <div><h3>First name</h3><p style="margin-bottom:8px">Some levels then collect the letters of the name in order.</p><input id="kid" maxlength="9" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="First name"></div>
+  <div><h3>First name</h3><p style="margin-bottom:8px">Some levels then spell the name.</p><input id="kid" maxlength="9" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="First name"></div>
   <div><h3>Safety rails</h3><label class="opt"><input type="radio" name="rails" id="rails-lots" value="lots">Almost everywhere</label><label class="opt"><input type="radio" name="rails" id="rails-some" value="some">Fewer as levels go up</label><label class="opt"><input type="radio" name="rails" id="rails-few" value="few">Hardly any</label></div>
-  <div><h3>Playing</h3><label class="opt"><input type="checkbox" id="auto">Ball rolls forward by itself</label><label class="opt"><input type="checkbox" id="music">Music</label></div>
+  <div><h3>Playing</h3><label class="opt"><input type="checkbox" id="auto">Rolls forward by itself</label><label class="opt"><input type="checkbox" id="music">Music</label></div>
   <button class="btn" id="reset" style="justify-self:start">Erase all progress</button></div></div>
 <div id="loading">Rolling in…</div>
 <script type="module" src="./main.js"></script>

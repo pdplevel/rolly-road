@@ -3,7 +3,8 @@ import * as audio from './audio.js';
 import { save, persist, connect, reset } from './store.js';
 import { SKILLS, makeLearner, drawFace } from './learn.js';
 import { SKINS, paintSkin } from './skins.js';
-import { PRAISE, written } from './content.js';
+import { makeTruck, isTruck } from './trucks.js';
+import { PRAISE, PIC, written } from './content.js';
 import { buildLevel, skyDome, dispose, tex, worldOf, WORLDS, BALL_R, PER_WORLD, GATE_COLORS } from './level.js';
 
 const $ = id => document.getElementById(id), rand = n => Math.floor(Math.random() * n), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -27,7 +28,8 @@ const burst = (pos, n = 60, pow = 7) => { for (let i = 0; i < n; i++) { const b 
 let L, sky, portrait = false;
 function resize() { const w = innerWidth, h = innerHeight; portrait = h > w; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = portrait ? 74 : 56; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
-const wear = id => { ballMat.map?.dispose(); ballMat.map = tex(paintSkin(id)); ballMat.needsUpdate = true; };
+let truck = null;
+const wear = id => { if (truck) { dispose(truck); truck = null; } ballMesh.visible = !isTruck(id); if (isTruck(id)) { truck = makeTruck(id); truck.rotation.y = 2.6; scene.add(truck); return; } ballMat.map?.dispose(); ballMat.map = tex(paintSkin(id)); ballMat.needsUpdate = true; };
 
 // ---------- Game state ----------
 const b = { s: 3, u: 0, y: 0, vs: 0, vu: 0, vy: 0, ground: true };
@@ -42,10 +44,10 @@ function change(n) {
 function loadLevel(n) {
   if (L) { dispose(L.root); sky.geometry.dispose(); sky.material.map.dispose(); sky.material.dispose(); sky.removeFromParent(); }
   g.level = n; const name = (save.opts.name || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 9);
-  L = buildLevel(n, { learner, rails: save.opts.rails, name: name.length > 1 ? name : '' }); scene.add(L.root); sky = skyDome(L.W.sky); scene.add(sky);
+  L = buildLevel(n, { learner, rails: save.opts.rails, name: name.length > 1 ? name : '', spelling: save.skills.spelling.on }); scene.add(L.root); sky = skyDome(L.W.sky); scene.add(sky);
   scene.fog = new THREE.Fog(L.W.fog, 55, 190); hemi.color.set(L.W.hemi[0]); hemi.groundColor.set(L.W.hemi[1]); sun.color.set(L.W.sun); audio.setTheme(worldOf(n));
   Object.assign(b, { s: 3, u: 0, vs: 0, vu: 0, vy: 0, ground: true }); b.y = L.T.at(3).y + BALL_R;
-  Object.assign(g, { check: 0, falls: {}, assist: [], q: null, idle: 0, lastTouch: {}, got: 0, camH: 0, camY: b.y, streak: 0, nQ: 0, pinWait: 0, far: 0, tries: 0 });
+  Object.assign(g, { check: 0, falls: {}, assist: [], q: null, idle: 0, lastTouch: {}, got: 0, camH: 0, camY: b.y, streak: 0, nQ: 0, spell: null, crunch: 0, pinWait: 0, far: 0, tries: 0 });
   $('question').hidden = $('word').hidden = true; $('ask').textContent = ''; tint();
 }
 const tint = () => document.documentElement.style.setProperty('--sky', L.W.sky[0]);
@@ -53,7 +55,7 @@ const tint = () => document.documentElement.style.setProperty('--sky', L.W.sky[0
 // ---------- Screens ----------
 const show = id => { for (const s of ['home', 'shop', 'end', 'pause', 'parents']) $(s).hidden = s !== id; hud.hidden = !!id && id !== 'pause'; };
 const coinText = () => { for (const e of document.querySelectorAll('[data-coins]')) e.textContent = save.coins; };
-const cheapest = () => SKINS.filter(s => !save.owned.includes(s.id)).sort((x, y) => x.price - y.price)[0];
+const cheapest = () => SKINS.filter(s => !save.owned.includes(s.id)).sort((x, y) => !!y.truck - !!x.truck || x.price - y.price)[0]; // Trucks first.
 const canBuy = () => { const c = cheapest(); return c && c.price <= save.coins; };
 function home() {
   g.mode = 'home'; g.paused = false; if (!L || L.used || L.n !== g.level) change(g.level); audio.roll(0, false);
@@ -98,7 +100,7 @@ addEventListener('keydown', e => { keys[e.key] = true; if (e.key.startsWith('Arr
 for (const n of ['touchmove', 'gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(n, e => { if (!e.target.closest?.('.scroll')) e.preventDefault(); }, { passive: false });
 
 // ---------- Simulation ----------
-const touch = (e, name) => { const t = g.lastTouch[e]; if (t && g.t - t < .25) return; g.lastTouch[e] = g.t; fx[name](Math.min(1, Math.abs(b.vs) / 9)); if (name === 'boing' || name === 'crash') g.shake = .25; };
+const touch = (e, name) => { const t = g.lastTouch[e]; if (t && g.t - t < .25) return; g.lastTouch[e] = g.t; fx[name](Math.min(1, Math.abs(b.vs) / 9)); if (name === 'boing' || name === 'crash' || name === 'crunch') g.shake = .25; };
 const helped = s => g.assist.some(([a, z]) => s >= a && s <= z);
 
 function step(dt) {
@@ -115,13 +117,13 @@ function step(dt) {
   // A wrong gate gives a short bounce that stops by itself.
   if (b.recoil) { if (b.vs < 0) b.vs = Math.min(0, b.vs + 4.5 * dt); if (b.vs >= 0) b.recoil = false; }
   let top = 15 + Math.min(3, L.n * .15);
-  const q = g.q; if (q && b.s < q.s) top = clamp(6 + (q.s - b.s - 8) * .18, 6, 10); if (b.vs > top) b.vs -= (b.vs - top) * Math.min(1, 4 * dt);
+  const q = g.q; if (q && b.s < q.s) top = clamp(6 + (q.s - b.s - 8) * .18, 6, 10); if (g.spell) top = 7.5 + g.spell.lvl * .7; if (b.vs > top) b.vs -= (b.vs - top) * Math.min(1, 4 * dt);
   if (g.mode === 'finale' && b.s < L.deck && b.vs < 12) b.vs += 20 * dt;
   for (const e of L.ents) if (e.ramp && b.s > e.ramp[0] && b.s < e.ramp[1]) { if (b.vs > 1 && b.vs < 14.5) b.vs = 14.5; if (helped(b.s)) b.vu -= b.u * 14 * dt; }
   const inside = Math.abs(b.u) <= o.w / 2; b.s = Math.max(1, b.s + b.vs * dt); b.u += b.vu * dt;
 
   // Nearby obstacles.
-  if (g.mode !== 'fall') L.ents.forEach((e, i) => { if (Math.abs(e.s - b.s) < 6) { const n = e.hit(b); if (n) touch(i, n); } });
+  if (g.mode !== 'fall') L.ents.forEach((e, i) => { if (Math.abs(e.s - b.s) < 6) { const n = e.hit(b); if (n) touch(i, n); if (n === 'crunch') { earn(1, g.crunch++ % 6); burst(ballMesh.position, 14, 4); } if (e.crush && !e.said && b.s > e.s) { e.said = true; if (!g.q) say('crush' + rand(3)); } } });
   o = T.at(b.s, A); const hw = o.w / 2, high = b.y - BALL_R - o.y, lim = hw - BALL_R;
   if ((o.rail || (helped(b.s) && o.floor)) && high < 1.4 && high > -.6 && Math.abs(b.u) > lim && inside) { const k = Math.sign(b.u); b.u = k * lim; if (b.vu * k > 0) { if (Math.abs(b.vu) > 3) touch('rail', 'thud'); b.vu *= -.35; } }
   // After three bounces, lean gently toward the right gate.
@@ -173,17 +175,29 @@ const coinHide = c => { c.got = true; };
 function collect() {
   for (const c of L.coins) { if (c.got || Math.abs(c.s - b.s) > 1.1) continue; if (Math.abs(c.u - b.u) < 1.15 && Math.abs(c.pos.y - b.y) < 1.7) { coinHide(c); earn(1, g.coinN = g.t - (g.coinT || 0) < 1 ? (g.coinN || 0) + 1 : 0); g.coinT = g.t; } }
 }
+// Spelling: hit the tile with the next letter of the word.
 function trails() {
-  for (const { spell: p } of L.ents) {
-    if (p) {
-      if (!p.began && b.s > p.start) { p.began = true; say(p.own ? 'spellname' : 'spell_' + p.word); $('word').textContent = ''; for (const ch of p.word) { const e = document.createElement('span'); e.textContent = ch; $('word').append(e); } $('word').hidden = false; }
-      for (const k of p.tiles) {
-        if (k.got) continue; const near = k.s - b.s; if (near < 9 && near > -1) { k.u += (b.u - k.u) * .03; const y = k.o.position.y; L.T.place(k.o, k.s, k.u); k.o.position.y = y; }
-        if (near < .6) { k.got = true; k.o.visible = false; $('word').children[k.i].classList.add('on'); burst(k.o.position, 16, 4); earn(1, k.i);
-          if (k.i === p.tiles.length - 1) { say('L' + k.ch.toUpperCase(), p.own ? 'speltname' : 'spelt_' + p.word); fx.yes(); burst(k.o.position, 50); setTimeout(() => $('word').hidden = true, 3500); } else say('L' + k.ch.toUpperCase()); }
-      }
-    }
+  const p = L.ents.find(e => e.spell && !e.spell.over && b.s > e.spell.start)?.spell; g.spell = p; if (!p) return; const slot = i => p.slots[i];
+  if (!p.slots) {
+    say(p.own ? 'spellname' : 'spell_' + p.word, p.lvl ? null : 'letters'); const w = $('word'); w.textContent = '';
+    if (!p.own) { const c = document.createElement('canvas'); c.width = c.height = 200; drawFace(c.getContext('2d'), 200, { kind: 'emoji', e: PIC[p.word] }); w.append(c); }
+    p.slots = [...p.word].map(ch => { const e = document.createElement('span'); e.textContent = ch; w.append(e); return e; }); slot(0).classList.add('next'); w.hidden = false;
   }
+  const r = p.rows.find(r => !r.done); if (!r?.ch || b.s < r.s - .8) return; const L_ = () => 'L' + p.word[p.i].toUpperCase();
+  const t = r.tiles.reduce((a, x) => Math.abs(x.u - b.u) < Math.abs(a.u - b.u) ? x : a), hit = Math.abs(t.u - b.u) < 1.2 && b.y < L.T.at(b.s, A).y + 2.6;
+  if (!hit && b.s < r.s + .8) return;
+  r.done = true; for (const x of r.tiles) x.o.visible = false; learner.letter(hit && t.ok); persist();
+  if (hit && t.ok) {
+    burst(t.o.position, 24, 5); slot(p.i).classList.remove('next'); slot(p.i).classList.add('on'); earn(1, p.i); const said = L_(); p.i++; p.hint = false;
+    if (p.i < p.word.length) { slot(p.i).classList.add('next'); say(said); return; }
+    const n = p.slips ? 5 : 10; p.rows.forEach(x => { x.done = true; x.tiles.forEach(y => y.o.visible = false); }); learner.spelled(p.word, true); persist(); earn(n, 6); pop('+' + n); fx.yes(); burst(ballMesh.position, 70); say(said, p.own ? 'speltname' : 'spelt_' + p.word);
+  } else {
+    p.slips++; p.hint = true; const e = slot(p.i); e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake');
+    if (hit) { fx.boing(1); g.shake = .25; b.vs = Math.min(b.vs, 3); burst(t.o.position, 10, 3); } else fx.no();
+    if (p.rows.filter(x => !x.done).length >= p.word.length - p.i) { p.fill(p.i); say('need', L_()); return; }
+    p.rows.forEach(x => { x.done = true; x.tiles.forEach(y => y.o.visible = false); }); learner.spelled(p.word, false); persist(); say('almost');
+  }
+  p.over = true; g.spell = null; const lv = L; setTimeout(() => { if (L === lv) $('word').hidden = true; }, 2600);
 }
 // Crates and pins that have been knocked loose.
 function loose(dt) {
@@ -223,7 +237,15 @@ function draw(dt) {
   const T = L.T, o = T.at(b.s, A); T.pos(b.s, b.u, b.y, ballMesh.position); const ch = Math.cos(o.h), sh = Math.sin(o.h);
   if (g.mode === 'home') { ballMesh.rotation.y += dt * .8; }
   else if (!g.paused) { ballMesh.quaternion.premultiply(Q.setFromAxisAngle(AX.set(ch, 0, sh), -b.vs * dt / BALL_R)); ballMesh.quaternion.premultiply(Q.setFromAxisAngle(AX.set(sh, 0, -ch), b.vu * dt / BALL_R)); }
-  bubble.position.copy(ballMesh.position);
+  if (truck) {
+    const t = truck.userData; truck.position.copy(ballMesh.position);
+    if (g.mode === 'home') { truck.rotation.set(0, truck.rotation.y + dt * .8, 0); t.wheels.forEach(w => w.steer.rotation.y = 0); }
+    else if (!g.paused) {
+      const e = 1 - Math.exp(-9 * dt); t.yaw += (clamp(Math.atan2(b.vu, Math.max(Math.abs(b.vs), 4)) * .9, -.6, .6) - t.yaw) * e; t.pitch += ((b.ground ? Math.atan(o.slope) : clamp(b.vy * .05, -.35, .45)) - t.pitch) * e;
+      truck.rotation.set(t.pitch, -(o.h + t.yaw), t.yaw * .12); t.up.position.y = b.ground ? Math.sin(g.t * 26) * .012 * Math.min(1, Math.abs(b.vs) / 5) : .07; for (const w of t.wheels) { w.w.rotation.x -= b.vs * dt / .44; if (w.front) w.steer.rotation.y = -t.yaw * .7; }
+    }
+  }
+  bubble.position.copy(ballMesh.position); bubble.scale.setScalar(truck ? 1.55 : 1);
   const k = 1 - Math.exp(-6 * dt); g.camH += (o.h - g.camH) * k; g.camY += ((b.ground ? b.y : Math.max(b.y, o.y - 3)) - g.camY) * (1 - Math.exp(-7 * dt)); g.shake = Math.max(0, g.shake - dt);
   if (g.mode === 'home') { spun += dt * .15; const a = Math.sin(spun) * .5 - .25, r = portrait ? 5.4 : 4.3; T.pos(b.s, 0, b.y, look); eye.set(look.x + Math.sin(a) * r, look.y + 1.5, look.z + Math.cos(a) * r); look.y += portrait ? .5 : .15; if (!portrait) { V.set(Math.cos(a), 0, -Math.sin(a)); look.addScaledVector(V, 1.1); } }
   else {
@@ -235,7 +257,7 @@ function draw(dt) {
   for (const c of L.scenery.children) { if (c.userData.follow) c.position.copy(cam.position); if (c.userData.far) { c.position.set(cam.position.x + 40, cam.position.y + 12, cam.position.z - 380); } }
   L.coins.forEach((c, i) => { if (c.got && c.gone) return; if (c.got) c.gone = true; if (Math.abs(c.s - b.s) > 95 && c.set) return; c.set = true; L.coinMesh.setMatrixAt(i, c.got ? NIL : M.compose(c.pos, Q.setFromEuler(E.set(0, g.t * 2.4 + i * .3, 0)), ONE)); }); L.coinMesh.instanceMatrix.needsUpdate = true;
   let any = false; bits.forEach((p, i) => { if (p.life <= 0) return; any = true; p.life -= dt; p.v.y -= 11 * dt; p.v.multiplyScalar(Math.exp(-1.2 * dt)); p.p.addScaledVector(p.v, dt); confetti.setMatrixAt(i, p.life <= 0 ? NIL : M.compose(p.p, Q.setFromEuler(E.set(p.r + p.life * 9, p.r * 2 + p.life * 7, 0)), ONE)); }); if (any) confetti.instanceMatrix.needsUpdate = true;
-  $('bar').style.width = clamp(b.s / L.finish * 100, 0, 100) + '%'; if (!g.paused) audio.roll(g.mode === 'play' || g.mode === 'finale' ? b.vs : 0, b.ground);
+  $('bar').style.width = clamp(b.s / L.finish * 100, 0, 100) + '%'; if (!g.paused) { const on = g.mode === 'play' || g.mode === 'finale'; audio.roll(on ? b.vs : 0, b.ground, on && !!truck); }
   renderer.render(scene, cam);
 }
 let last = 0, acc = 0, slow = 0; const H = 1 / 120;
@@ -251,7 +273,7 @@ const thumbs = {};
 function makeThumbs() {
   const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(220, 220); const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(30, 1, .1, 20), m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.MeshPhongMaterial({ shininess: 70, specular: '#777' })), l = new THREE.DirectionalLight('#fff', 2.4);
   c.position.z = 4.1; l.position.set(-2, 4, 5); s.add(m, l, new THREE.HemisphereLight('#fff', '#a9b4d0', 1.8));
-  for (const k of SKINS) { m.material.map = tex(paintSkin(k.id)); m.material.needsUpdate = true; m.rotation.set(k.id === 'bug' ? .75 : .3, k.id === 'smile' || k.id === 'eight' ? 0 : -.5, 0); r.render(s, c); thumbs[k.id] = r.domElement.toDataURL(); m.material.map.dispose(); }
+  for (const k of SKINS) { if (k.truck) { const t = makeTruck(k.id); t.scale.setScalar(.92); t.position.y = -.3; t.rotation.set(-.22, 2.5, 0); s.add(t); m.visible = false; r.render(s, c); thumbs[k.id] = r.domElement.toDataURL(); dispose(t); m.visible = true; continue; } m.material.map = tex(paintSkin(k.id)); m.material.needsUpdate = true; m.rotation.set(k.id === 'bug' ? .75 : .3, k.id === 'smile' || k.id === 'eight' ? 0 : -.5, 0); r.render(s, c); thumbs[k.id] = r.domElement.toDataURL(); m.material.map.dispose(); }
   m.geometry.dispose(); m.material.dispose(); r.dispose(); r.forceContextLoss();
 }
 function shop(from) {
@@ -260,7 +282,7 @@ function shop(from) {
     const own = save.owned.includes(k.id), e = document.createElement('button'), im = new Image(), t = document.createElement('span'); im.src = thumbs[k.id]; im.alt = ''; im.draggable = false; e.append(im, t); e.setAttribute('aria-label', k.id);
     e.className = save.skin === k.id ? 'worn' : own ? 'own' : save.coins >= k.price ? 'can' : 'far'; t.textContent = own ? (save.skin === k.id ? '✓' : '') : k.price;
     e.onclick = () => {
-      if (own) { save.skin = k.id; fx.tap(); say('skin_' + k.id); } else if (save.coins >= k.price) { save.coins -= k.price; save.owned.push(k.id); save.skin = k.id; fx.win(); say('newball', 'skin_' + k.id); } else { fx.no(); say('save'); e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); return; }
+      if (own) { save.skin = k.id; fx.tap(); say('skin_' + k.id); } else if (save.coins >= k.price) { save.coins -= k.price; save.owned.push(k.id); save.skin = k.id; fx.win(); say('newride', 'skin_' + k.id); } else { fx.no(); say('save'); e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); return; }
       persist(); wear(save.skin); const y = grid.scrollTop; shop(g.shopFrom); grid.scrollTop = y;
     }; grid.append(e);
   }
@@ -281,7 +303,7 @@ function parents() {
 }
 $('kid').oninput = e => { save.opts.name = e.target.value; persist(); L.used = true; }; $('music').onchange = e => { save.opts.music = e.target.checked; audio.setMusic(save.opts.music); persist(); }; $('auto').onchange = e => { save.opts.auto = e.target.checked; persist(); };
 for (const r of document.querySelectorAll('[name=rails]')) r.onchange = () => { save.opts.rails = r.value; persist(); L.used = true; };
-$('reset').onclick = e => { if (e.target.dataset.sure) { reset(); g.level = 1; wear('classic'); L.used = true; parents(); } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to erase everything'; } };
+$('reset').onclick = e => { if (e.target.dataset.sure) { reset(); g.level = 1; wear(save.skin); L.used = true; parents(); } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to erase everything'; } };
 // A parent holds the button for two seconds. A quick tap does nothing.
 let hold; const pb = $('toParents'); pb.addEventListener('pointerdown', () => { pb.classList.add('holding'); hold = setTimeout(() => { pb.classList.remove('holding'); audio.init(); parents(); }, 2000); }); for (const n of ['pointerup', 'pointerleave', 'pointercancel']) pb.addEventListener(n, () => { clearTimeout(hold); pb.classList.remove('holding'); });
 
@@ -300,4 +322,4 @@ document.addEventListener('visibilitychange', () => { audio.suspend(document.hid
   connect(() => { if (g.mode === 'home') { g.level = save.level; wear(save.skin); audio.setMusic(save.opts.music); L.used = true; if (!$('home').hidden) home(); } });
 })();
 // Used by the automated playtest in tools/playtest.js.
-window.rolly = { b, g, save, step, draw, ask: askNow, play, home, swipe, shop, parents, loadLevel, learner, get L() { return L; } };
+window.rolly = { b, g, save, step, draw, ask: askNow, play, home, swipe, shop, parents, loadLevel, learner, get L() { return L; }, get load() { return renderer.info.render; } };

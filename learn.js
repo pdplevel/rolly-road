@@ -1,5 +1,5 @@
 // Picks questions, adapts their difficulty, and draws the pictures on the gates.
-import { NUM, PIC, LETTERS, COUNTABLES, SOUNDS, RHYMES, SHAPES } from './content.js';
+import { NUM, PIC, LETTERS, COUNTABLES, VEHICLES, SPELL, SOUNDS, RHYMES, SHAPES } from './content.js';
 
 export const SKILLS = {
   counting: { name: 'Counting', max: 2, steps: ['Up to 4', 'Up to 6', 'Up to 10'] },
@@ -10,7 +10,8 @@ export const SKILLS = {
   pattern: { name: 'Patterns', max: 2, steps: ['AB', 'AAB and ABB', 'ABC'] },
   sounds: { name: 'First sounds', max: 1, steps: ['Two choices', 'Three choices'], after: 8 },
   rhymes: { name: 'Rhymes', max: 1, steps: ['Two choices', 'Three choices'], after: 14 },
-  addition: { name: 'Adding', max: 2, steps: ['Up to 5', 'Up to 10', 'Numbers only'], needs: ['counting', 1] }
+  addition: { name: 'Adding', max: 2, steps: ['Up to 5', 'Up to 10', 'Numbers only'], needs: ['counting', 1] },
+  spelling: { name: 'Spelling', max: 3, steps: ['Two letters to choose from', 'Three letters', 'Letters that move', 'Moving look-alikes'], road: true }
 };
 export const freshSkills = () => Object.fromEntries(Object.keys(SKILLS).map(k => [k, { lvl: 0, recent: [], right: 0, tries: 0, on: true }]));
 
@@ -18,6 +19,8 @@ const R = Math.random, int = (a, b) => a + Math.floor(R() * (b - a + 1)), pick =
 export const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = int(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const COLORS = ['#e8413c', '#2577e3', '#f5a50b', '#2ba84a', '#8e44c9'];
 
+const LOOKS = { b: 'dpq', d: 'bpq', p: 'bdq', q: 'pdb', m: 'nw', n: 'mhu', u: 'nv', v: 'uw', w: 'mv', i: 'lj', l: 'it', e: 'ac', a: 'eo', c: 'oe', o: 'ca', h: 'nb', t: 'fl', f: 't', r: 'n', k: 'xh', s: 'z', g: 'qy', y: 'vg', x: 'k' };
+const thing = () => R() < .5 ? pick(VEHICLES) : pick(Object.keys(COUNTABLES)); // Cars and trucks come up often.
 export function makeLearner(save) {
   let last = [];
   const stat = k => save.items[k] || { r: 0, w: 0 };
@@ -31,6 +34,11 @@ export function makeLearner(save) {
   const nears = (n, lo, hi, k, gap = 1) => {
     const c = []; for (let i = lo; i <= hi; i++) if (Math.abs(i - n) >= gap) c.push(i);
     return shuffle(c).sort((a, b) => Math.abs(a - n) - Math.abs(b - n) + (R() - .5) * 4).slice(0, k);
+  };
+  // Harder after five right in the last six, easier after three misses in the last four.
+  const move = (s, ok, max) => {
+    s.recent = [...s.recent, ok ? 1 : 0].slice(-6); const n = s.recent.length, sum = a => a.reduce((x, y) => x + y, 0);
+    if (n >= 6 && sum(s.recent) >= 5 && s.lvl < max) { s.lvl++; s.recent = []; } else if (n >= 4 && sum(s.recent.slice(-4)) <= 1 && s.lvl > 0) { s.lvl--; s.recent = []; }
   };
   const text = t => ({ kind: 'text', t: String(t) }), group = (e, n) => ({ kind: 'group', e, n }), pic = w => ({ kind: 'emoji', e: PIC[w] });
   const build = (skill, item, say, right, wrongs, show = []) =>
@@ -47,7 +55,7 @@ export function makeLearner(save) {
       return build('numerals', 'n' + n, ['findn' + n], { ...num(n), praise: ['n' + n] }, nears(n, lo, hi, l ? 2 : 1).map(num));
     },
     counting(l) {
-      const [lo, hi] = [[1, 4], [1, 6], [3, 10]][l], n = int(lo, hi), w = pick(Object.keys(COUNTABLES)), k = l ? 2 : 1;
+      const [lo, hi] = [[1, 4], [1, 6], [3, 10]][l], n = int(lo, hi), w = thing(), k = l ? 2 : 1;
       if (R() < .5) {
         const f = x => ({ face: group(PIC[w], x), say: ['isn' + x] });
         return build('counting', 'c' + n, ['dots' + n], { ...f(n), praise: ['n' + n] }, nears(n, lo, hi, k).map(f), [text(n)]);
@@ -68,7 +76,7 @@ export function makeLearner(save) {
       return build('shapes', 's' + s, ['shape_' + s], { ...f(s, 0), praise: ['is_' + s] }, o.map((x, i) => f(x, i + 1)));
     },
     compare(l) {
-      const e = PIC[pick(Object.keys(COUNTABLES))], few = l === 2 && R() < .5, a = int(1, l ? 6 : 3), b = a + (l ? int(1, 2) : int(3, 5));
+      const e = PIC[thing()], few = l === 2 && R() < .5, a = int(1, l ? 6 : 3), b = a + (l ? int(1, 2) : int(3, 5));
       const [y, n] = few ? [a, b] : [b, a], f = x => ({ face: group(e, x), say: ['isn' + x] });
       return build('compare', few ? 'fewer' : 'more', [few ? 'fewer' : 'more'], { ...f(y), praise: ['n' + y] }, [f(n)]);
     },
@@ -80,7 +88,7 @@ export function makeLearner(save) {
     sounds(l) { return wordQ('sounds', SOUNDS, 'snd_', l); },
     rhymes(l) { return wordQ('rhymes', RHYMES, 'rhy_', l); },
     addition(l) {
-      const b = int(1, l ? 3 : 2), a = int(1, l ? 7 : 5 - b), n = a + b, e = PIC[pick(Object.keys(COUNTABLES))], f = x => ({ face: text(x), say: ['isn' + x] });
+      const b = int(1, l ? 3 : 2), a = int(1, l ? 7 : 5 - b), n = a + b, e = PIC[thing()], f = x => ({ face: text(x), say: ['isn' + x] });
       return build('addition', 'a' + n, [`add${a}_${b}`], { ...f(n), praise: ['n' + n] }, nears(n, 1, l ? 10 : 5, l ? 2 : 1).map(f), l === 2 ? [text(a), text('+'), text(b)] : [group(e, a), text('+'), group(e, b)]);
     }
   };
@@ -93,21 +101,26 @@ export function makeLearner(save) {
     next(force) {
       const seen = save.totals.q, ok = Object.keys(SKILLS).filter(k => {
         const d = SKILLS[k], s = save.skills[k];
-        return s.on && seen >= (d.after || 0) && (!d.needs || save.skills[d.needs[0]].lvl >= d.needs[1]);
+        return !d.road && s.on && seen >= (d.after || 0) && (!d.needs || save.skills[d.needs[0]].lvl >= d.needs[1]);
       });
-      let pool = ok.length ? ok : Object.keys(SKILLS).filter(k => save.skills[k].on);
+      let pool = ok.length ? ok : Object.keys(SKILLS).filter(k => !SKILLS[k].road && save.skills[k].on);
       if (!pool.length) pool = ['counting'];
       const fresh = pool.filter(k => !last.includes(k)), k = force || pick(fresh.length ? fresh : pool);
       last = [...last, k].slice(-Math.min(2, pool.length - 1) || pool.length);
       return make[k](Math.min(save.skills[k].lvl, SKILLS[k].max));
     },
+    // The word for a spelling road. A word he did not finish comes back next time.
+    spell(name) {
+      const lvl = Math.min(save.skills.spelling.lvl, SKILLS.spelling.max), list = SPELL[lvl > 1 ? 1 : 0], word = name || (SPELL.flat().includes(save.missed) ? save.missed : choose(list, x => 'w' + x));
+      const wrong = ch => { const up = ch !== ch.toLowerCase(), low = ch.toLowerCase(), near = [...(LOOKS[low] || '')], far = [...'abcdefghijklmnoprstuvwxyz'].filter(x => x !== low && !near.includes(x) && !word.toLowerCase().includes(x)); const out = shuffle(lvl > 2 ? near : []).concat(shuffle(far)).slice(0, lvl ? 2 : 1); return up ? out.map(x => x.toUpperCase()) : out; };
+      return { word, own: !!name, lvl, wrong };
+    },
+    letter(ok) { const s = save.skills.spelling; s.tries++; if (ok) s.right++; move(s, ok, SKILLS.spelling.max); },
+    spelled(word, ok) { const it = save.items['w' + word] ||= { r: 0, w: 0 }; ok ? it.r++ : it.w++; save.missed = ok ? '' : word; },
     record(q, first) {
       const s = save.skills[q.skill], it = save.items[q.item] ||= { r: 0, w: 0 };
       s.tries++; save.totals.q++; if (first) { s.right++; it.r++; } else it.w++;
-      s.recent = [...s.recent, first ? 1 : 0].slice(-6);
-      const n = s.recent.length, sum = s.recent.reduce((a, b) => a + b, 0);
-      if (n >= 6 && sum >= 5 && s.lvl < SKILLS[q.skill].max) { s.lvl++; s.recent = []; }
-      else if (n >= 4 && s.recent.slice(-4).reduce((a, b) => a + b, 0) <= 1 && s.lvl > 0) { s.lvl--; s.recent = []; }
+      move(s, first, SKILLS[q.skill].max);
     }
   };
 }

@@ -7,12 +7,14 @@ export const PIC = {
   yoyo:'🪀', zebra:'🦓', ball:'⚽', bus:'🚌', banana:'🍌', car:'🚗', cake:'🎂', duck:'🦆', dinosaur:'🦖', donut:'🍩', frog:'🐸', fire:'🔥',
   monkey:'🐵', mouse:'🐭', milk:'🥛', pizza:'🍕', penguin:'🐧', pumpkin:'🎃', sock:'🧦', snake:'🐍', taxi:'🚕', turtle:'🐢', tomato:'🍅',
   rabbit:'🐰', rainbow:'🌈', robot:'🤖', lemon:'🍋', leaf:'🍃', horse:'🐴', house:'🏠', heart:'❤️', bee:'🐝', tree:'🌳', star:'⭐',
-  spoon:'🥄', box:'📦', boat:'⛵', chair:'🪑', cow:'🐮', truck:'🚚', strawberry:'🍓'
+  spoon:'🥄', box:'📦', boat:'⛵', chair:'🪑', cow:'🐮', truck:'🚚', strawberry:'🍓',
+  racecar:'🏎️', wheel:'🛞'
 };
 
-export const LETTERS = { A:'apple',B:'bear',C:'cat',D:'dog',E:'egg',F:'fish',G:'goat',H:'hat',I:'ice cream',J:'jeans',K:'key',L:'lion',M:'moon',N:'nose',O:'octopus',P:'pig',Q:'queen',R:'rocket',S:'sun',T:'tiger',U:'umbrella',V:'van',W:'watermelon',X:'fox',Y:'yoyo',Z:'zebra' };
+export const LETTERS = { A:'apple',B:'bear',C:'car',D:'dog',E:'egg',F:'fish',G:'goat',H:'hat',I:'ice cream',J:'jeans',K:'key',L:'lion',M:'moon',N:'nose',O:'octopus',P:'pig',Q:'queen',R:'racecar',S:'sun',T:'truck',U:'umbrella',V:'van',W:'watermelon',X:'fox',Y:'yoyo',Z:'zebra' };
 
-export const COUNTABLES = { duck:'ducks', star:'stars', car:'cars', apple:'apples', dinosaur:'dinosaurs', rocket:'rockets', ball:'balls', truck:'trucks', strawberry:'strawberries', bee:'bees' };
+export const VEHICLES = ['car', 'truck', 'racecar', 'bus'];
+export const COUNTABLES = { car:'cars', truck:'trucks', racecar:'race cars', bus:'buses', duck:'ducks', star:'stars', apple:'apples', dinosaur:'dinosaurs', rocket:'rockets', ball:'balls', strawberry:'strawberries', bee:'bees' };
 
 // Words grouped by first sound (not first letter).
 export const SOUNDS = [
@@ -21,19 +23,20 @@ export const SOUNDS = [
   ['rocket','rabbit','rainbow','robot'], ['lion','lemon','leaf'], ['hat','horse','house','heart']
 ];
 export const RHYMES = [['cat','hat'],['bee','tree','key'],['star','car'],['dog','frog'],['moon','spoon'],['snake','cake'],['fox','box'],['mouse','house'],['goat','boat'],['bear','chair']];
-export const SPELL = [['cat','dog','sun','bus','pig','hat','bee','fox','cow','car','key','box'],['duck','fish','frog','star','moon','lion','cake','boat','tree','bear']];
+export const SPELL = [['car','bus','van','cat','dog','sun','pig','hat','fox','cow','key','box'],['truck','wheel','duck','fish','frog','star','moon','lion','cake','boat']];
 export const SHAPES = [['circle','square','triangle','star','heart'],['rectangle','oval','diamond'],['pentagon','hexagon','octagon']];
 
 export const PRAISE = ['Yes!','You got it!','That\'s right!','Great job!','Woo hoo!','Super!'];
-export const SKIN_NAMES = { classic:'Racer', beach:'Beach ball', soccer:'Soccer ball', melon:'Watermelon', basket:'Basketball', bug:'Ladybug', tennis:'Tennis ball', cookie:'Cookie', smile:'Smiley', earth:'Earth', donut:'Donut', tiger:'Tiger', eight:'Eight ball', egg:'Dino egg', lava:'Lava ball', galaxy:'Galaxy', rainbow:'Rainbow', gold:'Gold ball' };
+export const SKIN_NAMES = { flame:'Flame truck', dino:'Dino truck', shark:'Shark truck', fire:'Fire truck', police:'Police truck', goldtruck:'Golden truck', classic:'Racer', beach:'Beach ball', soccer:'Soccer ball', melon:'Watermelon', basket:'Basketball', bug:'Ladybug', tennis:'Tennis ball', cookie:'Cookie', smile:'Smiley', earth:'Earth', donut:'Donut', tiger:'Tiger', eight:'Eight ball', egg:'Dino egg', lava:'Lava ball', galaxy:'Galaxy', rainbow:'Rainbow', gold:'Gold ball' };
 
+const spoken = w => ({ yoyo: 'yo-yo', racecar: 'race car' })[w] || w;
 const an = w => /^[aeiou]/.test(w) ? 'an' : 'a';
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
 // The short written question shown on screen: [small words, key word]. For letters it shows the word and never
 // the letter by itself, in the opposite case to the gates, so he still has to know the letter.
 export function written(q) {
-  const [, kind, x] = /^(findn|after|dots|many_|add|findL|shape_|snd_|rhy_)(.+)$/.exec(q.say[0]) || [, q.say[0]], name = w => w === 'yoyo' ? 'yo-yo' : w;
+  const [, kind, x] = /^(findn|after|dots|many_|add|findL|shape_|snd_|rhy_)(.+)$/.exec(q.say[0]) || [, q.say[0]], name = spoken;
   if (kind === 'findL') { const w = name(LETTERS[x]), low = /[a-z]/.test(q.options[0].face.t); return [x === 'X' ? 'Find the last letter of' : 'Find the first letter of', low ? w.toUpperCase() : w]; }
   return { findn: () => ['Find the number', NUM[x]], after: () => ['What comes after', NUM[x]], dots: () => ['Which one has', NUM[x]], many_: () => ['How many', COUNTABLES[x]], add: () => ['How many', 'altogether'],
     shape_: () => ['Find the', x], snd_: () => ['What starts like', name(x)], rhy_: () => ['What rhymes with', name(x)], more: () => ['Which one has', 'more'], fewer: () => ['Which one has', 'fewer'], pattern: () => ['What comes', 'next'] }[kind]();
@@ -48,7 +51,7 @@ export function voiceLines() {
   for (const [w, p] of Object.entries(COUNTABLES)) v['many_' + w] = `How many ${p}?`;
   for (let a = 1; a <= 7; a++) for (let b = 1; b <= 3; b++) v[`add${a}_${b}`] = `${cap(NUM[a])}, and ${NUM[b]} more. How many altogether?`;
   for (const [L, w] of Object.entries(LETTERS)) {
-    const say = w === 'yoyo' ? 'yo-yo' : w;
+    const say = spoken(w);
     v['L' + L] = `${L}.`;
     v['findL' + L] = L === 'X' ? 'Find the letter X. X is at the end of fox.' : `Find the letter ${L}. ${L} is for ${say}.`;
     v['isL' + L] = `That's the letter ${L}.`;
@@ -65,7 +68,8 @@ export function voiceLines() {
     again: 'Try another one.', keep: 'Keep looking!', welcome: 'Hi! Ready to roll?', go: 'Ready, set, roll!', swipe: 'Swipe up to roll!',
     spellname: 'Let\'s spell your name!', speltname: 'That\'s your name!',
     strike: 'Strike! All ten!', done0: 'You did it!', done1: 'You made it to the end!', done2: 'What a roll!',
+    letters: 'Roll into the right letters!', need: 'Look for the letter', almost: 'So close! We\'ll try that word again.', crush0: 'Crush those cars!', crush1: 'Crunch time!', crush2: 'Monster truck smash!',
     oops0: 'Whoops! Up you go!', oops1: 'Oopsie! Try again!', oops2: 'Splash! Back you come!', rails: 'Here are some helper rails.', lift: 'Up, up, and over!',
-    newball: 'You got a new ball!', save: 'Not enough coins yet. Keep rolling!', shop: 'Pick a ball!', world: 'A new world!'
+    newride: 'You got a new ride!', save: 'Not enough coins yet. Keep rolling!', shop: 'Pick your ride!', world: 'A new world!'
   });
 }
