@@ -108,6 +108,6 @@ input[type=checkbox],input[type=radio]{width:26px;height:26px;margin:0;accent-co
   <button class="btn" id="reset" style="justify-self:start">Erase all progress</button></div></div>
 <div id="loading">Rolling in…</div>
 <script type="module" src="./main.js"></script>
-<script>if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})</script>
+<script>if('serviceWorker' in navigator&&window.isSecureContext){const had=navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&getComputedStyle(document.getElementById('home')).display!=='none')location.reload()})}navigator.storage?.persist?.().catch(()=>{})</script>
 </body>
 </html>
