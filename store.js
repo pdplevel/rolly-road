@@ -2,7 +2,7 @@
 // so clearing Safari's data does not lose his balls and coins.
 import { freshSkills } from './learn.js';
 const KEY = 'rolly-road-v1';
-const blank = () => ({ v: 1, rev: 0, coins: 0, level: 1, owned: ['classic'], skin: 'classic', skills: freshSkills(), items: {}, opts: { rails: 'some', auto: false, music: true, voice: 'buddy', name: '' }, totals: { q: 0, levels: 0, coins: 0 } });
+const blank = () => ({ v: 1, rev: 0, coins: 0, level: 1, owned: ['classic'], skin: 'classic', skills: freshSkills(), items: {}, opts: { rails: 'some', auto: false, music: true, name: '' }, totals: { q: 0, levels: 0, coins: 0 } });
 const merge = d => { const b = blank(); return { ...b, ...d, skills: { ...b.skills, ...d?.skills }, opts: { ...b.opts, ...d?.opts }, totals: { ...b.totals, ...d?.totals }, items: { ...d?.items } }; };
 export const save = blank();
 let ref = null, timer, busy = false, dirty = false;

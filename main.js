@@ -277,10 +277,9 @@ function parents() {
   const hard = Object.entries(save.items).filter(([k, v]) => /^[ln]/.test(k) && v.w > v.r).sort((x, y) => (y[1].w - y[1].r) - (x[1].w - x[1].r)).slice(0, 10).map(([k]) => k.slice(1));
   $('hard').textContent = hard.length ? 'Needs practice: ' + hard.join(', ') : save.totals.q ? 'No letter or number is missed more often than it is found.' : 'Progress shows here after the first few questions.';
   $('sum').textContent = `${save.totals.levels} level${save.totals.levels === 1 ? '' : 's'} finished, ${save.totals.q} questions answered.`;
-  $('kid').value = save.opts.name; $('music').checked = save.opts.music; $('auto').checked = save.opts.auto; for (const r of document.querySelectorAll('[name=rails]')) r.checked = r.value === save.opts.rails; for (const r of document.querySelectorAll('[name=voice]')) r.checked = r.value === save.opts.voice; $('reset').textContent = 'Erase all progress'; $('reset').dataset.sure = '';
+  $('kid').value = save.opts.name; $('music').checked = save.opts.music; $('auto').checked = save.opts.auto; for (const r of document.querySelectorAll('[name=rails]')) r.checked = r.value === save.opts.rails; $('reset').textContent = 'Erase all progress'; $('reset').dataset.sure = '';
 }
 $('kid').oninput = e => { save.opts.name = e.target.value; persist(); L.used = true; }; $('music').onchange = e => { save.opts.music = e.target.checked; audio.setMusic(save.opts.music); persist(); }; $('auto').onchange = e => { save.opts.auto = e.target.checked; persist(); };
-for (const r of document.querySelectorAll('[name=voice]')) r.onchange = async () => { save.opts.voice = r.value; persist(); await audio.load(r.value); say('welcome', 'findLB'); };
 for (const r of document.querySelectorAll('[name=rails]')) r.onchange = () => { save.opts.rails = r.value; persist(); L.used = true; };
 $('reset').onclick = e => { if (e.target.dataset.sure) { reset(); g.level = 1; wear('classic'); L.used = true; parents(); } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to erase everything'; } };
 // A parent holds the button for two seconds. A quick tap does nothing.
@@ -297,8 +296,8 @@ document.addEventListener('visibilitychange', () => { audio.suspend(document.hid
 // ---------- Start ----------
 (async () => {
   await Promise.race([Promise.all([document.fonts.load('700 80px "Andika"', 'Aag4'), document.fonts.load('700 40px "Baloo 2"', 'Play')]).catch(() => {}), wait(3000)]);
-  audio.setMusic(save.opts.music); makeThumbs(); wear(save.skin); g.level = save.level; home(); draw(0); $('loading').hidden = true; requestAnimationFrame(frame); audio.load(save.opts.voice);
-  connect(() => { audio.load(save.opts.voice); if (g.mode === 'home') { g.level = save.level; wear(save.skin); audio.setMusic(save.opts.music); L.used = true; if (!$('home').hidden) home(); } });
+  audio.setMusic(save.opts.music); makeThumbs(); wear(save.skin); g.level = save.level; home(); draw(0); $('loading').hidden = true; requestAnimationFrame(frame); audio.load('buddy');
+  connect(() => { if (g.mode === 'home') { g.level = save.level; wear(save.skin); audio.setMusic(save.opts.music); L.used = true; if (!$('home').hidden) home(); } });
 })();
 // Used by the automated playtest in tools/playtest.js.
 window.rolly = { b, g, save, step, draw, ask: askNow, play, home, swipe, shop, parents, loadLevel, learner, get L() { return L; } };
