@@ -110,8 +110,19 @@ input[type=checkbox],input[type=radio]{width:26px;height:26px;margin:0;accent-co
   <div><h3>Safety rails</h3><label class="opt"><input type="radio" name="rails" id="rails-lots" value="lots">Almost everywhere</label><label class="opt"><input type="radio" name="rails" id="rails-some" value="some">Fewer as levels go up</label><label class="opt"><input type="radio" name="rails" id="rails-few" value="few">Hardly any</label></div>
   <div><h3>Playing</h3><label class="opt"><input type="checkbox" id="auto">Rolls forward by itself</label><label class="opt"><input type="checkbox" id="music">Music</label></div>
   <div><h3>Rides</h3><p id="refundText" style="margin-bottom:8px"></p><button class="btn" id="refund">Return it</button></div>
+  <section data-save-key="rolly-road-v1" aria-label="Saved progress">
+    <p><strong>Saved progress</strong></p>
+    <div class="row">
+      <button type="button" class="btn" data-export>Save a backup</button>
+      <button type="button" class="btn" data-choose>Choose a backup</button>
+      <button type="button" class="btn" data-replace hidden>Restore progress</button>
+    </div>
+    <input type="file" accept=".json,application/json" hidden>
+    <p role="status"></p>
+  </section>
   <button class="btn" id="reset" style="justify-self:start">Erase all progress</button></div></div>
 <div id="loading">Rolling in…</div>
+<script type="module" src="./save-transfer.js"></script>
 <script type="module" src="./main.js"></script>
 <script>if('serviceWorker' in navigator&&window.isSecureContext){const had=navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&getComputedStyle(document.getElementById('home')).display!=='none')location.reload()})}navigator.storage?.persist?.().catch(()=>{})</script>
 </body>
